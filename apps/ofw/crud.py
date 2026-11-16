@@ -205,6 +205,17 @@ def _badge(value, column):
     return mapping.get(str(value))
 
 
+def _safe_reverse(view_name, pk=None):
+    """Resolve a URL name safely, returning '' on NoReverseMatch so a bad
+    column url_name never turns a list page into a 500 error."""
+    if not view_name:
+        return ''
+    try:
+        return reverse(view_name, args=[pk]) if pk is not None else reverse(view_name)
+    except NoReverseMatch:
+        return ''
+
+
 def _build_rows(objects, columns, row_actions=None):
     rows = []
     for obj in objects:
@@ -219,7 +230,7 @@ def _build_rows(objects, columns, row_actions=None):
                     'badge': None,
                     'meta': '',
                     'label': column.get('label', ''),
-                    'url': reverse(column['url_name'], args=[obj.pk]) if column.get('url_name') else None,
+                    'url': _safe_reverse(column.get('url_name'), obj.pk),
                 })
                 continue
 
@@ -245,7 +256,7 @@ def _build_rows(objects, columns, row_actions=None):
                 'badge': _badge(badge_value, column),
                 'meta': ' · '.join(meta_parts),
                 'label': column.get('label', ''),
-                'url': reverse(column['url_name'], args=[obj.pk]) if column.get('url_name') else None,
+                'url': _safe_reverse(column.get('url_name'), obj.pk),
             })
 
         actions = row_actions(obj) if row_actions else []

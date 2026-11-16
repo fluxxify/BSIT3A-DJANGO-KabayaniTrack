@@ -985,7 +985,70 @@ def report_export_ajax(request):
 
 
 def dashboard_stats(user):
-    """Aggregate monitoring metrics shown on the dashboard."""
+    """Aggregate monitoring metrics shown on the dashboard.
+
+    Wrapped in try/except so a database or query error never takes down the
+    home page.  Returns a safe minimal dict on failure.
+    """
+    try:
+        return _dashboard_stats_inner(user)
+    except Exception:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.exception('dashboard_stats() failed for user %s', getattr(user, 'pk', 'unknown'))
+        month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        empty_list = [{'key': '', 'label': 'No data', 'value': 0}]
+        return {
+            'welfare_groups': [],
+            'welfare_stale_days': WELFARE_STALE_DAYS,
+            'kpi': {
+                'ofw_total': 0,
+                'ofw_at_risk': 0,
+                'welfare_stale': 0,
+                'checkins_month': 0,
+                'open_concerns': 0,
+                'contacts_total': 0,
+                'reports_total': 0,
+                'inactive_ofws': 0,
+                'inactive_3_5_days': 0,
+                'inactive_6_plus_days': 0,
+                'open_emergency_alerts': 0,
+            },
+            'links': {
+                'ofw_total': reverse('ofw:profile_list'),
+                'ofw_at_risk': reverse('ofw:profile_list'),
+                'welfare_review': reverse('ofw:profile_list'),
+                'checkins_month': reverse('ofw:checkin_list'),
+                'open_concerns': reverse('ofw:concern_list'),
+                'contacts_total': reverse('ofw:contact_list'),
+                'reports_total': reverse('ofw:report_list'),
+                'welfare_status': reverse('ofw:profile_list'),
+                'inactive_ofws': reverse('ofw:inactive_ofws'),
+                'emergency_alerts': reverse('ofw:emergency_alerts'),
+            },
+            'recent_ofws': [],
+            'new_ofws_month': 0,
+            'incomplete_profiles': 0,
+            'recent_checkins': [],
+            'recent_concerns': [],
+            'welfare_chart': empty_list,
+            'concern_chart': empty_list,
+            'trend_chart': empty_list,
+            'risk_labels': dict(RiskLevel.choices),
+            'deployment_countries': [],
+            'map_regions': {},
+            'map_markers': [],
+            'map_regions_json': _json_for_script({}),
+            'map_markers_json': _json_for_script([]),
+            'map_ofws_json': _json_for_script([]),
+            'country_links_json': _json_for_script({}),
+            'admin_overview': None,
+        }
+
+
+def _dashboard_stats_inner(user):
+    """Inner implementation of dashboard_stats, extracted so the outer wrapper
+    can catch exceptions without re-indenting the entire body."""
     profiles = crud._scoped(user, OFWProfile)
     refresh_activities_for_profiles(profiles)
     checkins = crud._scoped(user, CheckIn)

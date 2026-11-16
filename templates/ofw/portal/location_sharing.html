@@ -198,7 +198,9 @@
   <div class="card">
     <div class="card-header">
       <h3 class="card-title"><i class="fas fa-shield-alt text-primary me-2"></i>Safe places nearest to you</h3>
-      <a href="{% url 'ofw:safe_locations' %}" class="ms-auto small">All safe places</a>
+      <a href="{% url 'ofw:safe_locations' %}" class="btn btn-sm btn-outline-secondary w-100">
+        <i class="fas fa-map-location-dot me-1"></i>All safe places
+      </a>
     </div>
     <div class="card-body">
       <div id="nearestPlacesNote" class="alert alert-info py-2 small mb-3" role="status" aria-live="polite">
