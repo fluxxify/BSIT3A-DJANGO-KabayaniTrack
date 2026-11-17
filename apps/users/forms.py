@@ -3,6 +3,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 
+from apps.core.validators import validate_phone_number
+
 from .models import Agency
 
 
@@ -37,6 +39,13 @@ class AgencyForm(forms.ModelForm):
                 widget.attrs.setdefault('class', 'form-select')
             else:
                 widget.attrs.setdefault('class', 'form-control')
+
+    def clean_phone(self):
+        return validate_phone_number(
+            self.cleaned_data.get('phone'),
+            max_length=60,
+            allow_lists=True,
+        )
 
     def clean_name(self):
         name = ' '.join((self.cleaned_data.get('name') or '').split())

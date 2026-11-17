@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import HttpResponseForbidden, JsonResponse
@@ -15,6 +16,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+
+from apps.core.validators import validate_phone_number
 
 from . import crud, osm_places
 from .activity import refresh_activities_for_profiles, refresh_activity_for_user
@@ -1807,7 +1810,13 @@ def police_report_submit(request, pk):
     if not report.police_station:
         messages.error(request, 'Enter the police station before recording contact.')
         return redirect('ofw:police_reports')
-    report.police_contact = request.POST.get('police_contact', '').strip()
+    try:
+        report.police_contact = validate_phone_number(
+            request.POST.get('police_contact', ''), max_length=60, allow_lists=True,
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect('ofw:police_reports')
     report.report_number = request.POST.get('report_number', '').strip()
     report.officer_name = request.POST.get('officer_name', '').strip()
     follow_up = request.POST.get('follow_up_on', '').strip()
@@ -1945,7 +1954,13 @@ def safe_location_save(request):
         return redirect('ofw:safe_locations')
     location.city = request.POST.get('city', '').strip()
     location.address = request.POST.get('address', '').strip()
-    location.phone = request.POST.get('phone', '').strip()
+    try:
+        location.phone = validate_phone_number(
+            request.POST.get('phone', ''), max_length=60, allow_lists=True,
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect('ofw:safe_locations')
     lat = request.POST.get('latitude', '').strip()
     lng = request.POST.get('longitude', '').strip()
     if bool(lat) != bool(lng):

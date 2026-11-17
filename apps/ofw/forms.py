@@ -10,6 +10,7 @@ from django.core.validators import RegexValidator
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.core.validators import validate_phone_number
 from apps.users.agencies import (
     agency_for_user,
     has_agency_assignment,
@@ -132,7 +133,28 @@ class PassportNumberMixin:
         return value
 
 
-class OFWProfileForm(PassportNumberMixin, StyledModelForm):
+class PhoneNumberMixin:
+    """Apply the shared phone rule to ``contact_number`` and ``phone`` fields."""
+
+    phone_max_length = 20
+    phone_allow_lists = False
+
+    def clean_contact_number(self):
+        return validate_phone_number(
+            self.cleaned_data.get('contact_number'),
+            max_length=self.phone_max_length,
+            allow_lists=self.phone_allow_lists,
+        )
+
+    def clean_phone(self):
+        return validate_phone_number(
+            self.cleaned_data.get('phone'),
+            max_length=self.phone_max_length,
+            allow_lists=self.phone_allow_lists,
+        )
+
+
+class OFWProfileForm(PassportNumberMixin, PhoneNumberMixin, StyledModelForm):
     user = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
         required=False,
@@ -287,7 +309,7 @@ class OFWOwnerChoiceField(forms.ModelChoiceField):
         return obj.get_username()
 
 
-class EmergencyContactForm(StyledModelForm):
+class EmergencyContactForm(PhoneNumberMixin, StyledModelForm):
     # Declared explicitly so forms.URLField gets assume_scheme (models.URLField
     # can't pass it, and Django 5.x warns when the scheme is left implicit).
     website = forms.URLField(
@@ -451,7 +473,7 @@ class MonitoringReportForm(StyledModelForm):
         return attachment
 
 
-class OFWPortalProfileForm(PassportNumberMixin, StyledModelForm):
+class OFWPortalProfileForm(PassportNumberMixin, PhoneNumberMixin, StyledModelForm):
     """Fields an OFW may maintain on their own profile.
 
     Welfare status and case remarks stay under management control, so they are
@@ -533,18 +555,6 @@ class OFWPortalProfileForm(PassportNumberMixin, StyledModelForm):
                     widget=forms.Select(attrs={'class': 'form-select'}),
                 )
 
-    def clean_contact_number(self):
-        value = (self.cleaned_data.get('contact_number') or '').strip()
-        if not value:
-            return value
-        if len(value) > 20:
-            raise ValidationError('Contact number must be 20 characters or less.')
-        if not re.fullmatch(r'[+0-9\s\-\(\)]+', value):
-            raise ValidationError(
-                'Enter a valid contact number (digits, +, spaces, dashes, parentheses only).'
-            )
-        return value
-
     def clean_profile_picture(self):
         picture = self.cleaned_data.get('profile_picture')
         if not picture or picture is False:
@@ -576,7 +586,7 @@ class OFWSelfCheckInForm(StyledModelForm):
         )
 
 
-class FamilyContactForm(StyledModelForm):
+class FamilyContactForm(PhoneNumberMixin, StyledModelForm):
     """An OFW adds a family member as their own emergency contact directly."""
 
     class Meta:
@@ -663,8 +673,11 @@ class OFWSelfConcernForm(StyledModelForm):
         return files
 
 
-class SafeLocationSuggestionForm(StyledModelForm):
+class SafeLocationSuggestionForm(PhoneNumberMixin, StyledModelForm):
     """An OFW suggests a new safe place for admin approval."""
+
+    phone_max_length = 60
+    phone_allow_lists = True
 
     class Meta:
         model = SafeLocationSuggestion

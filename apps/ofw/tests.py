@@ -8,6 +8,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import JsonResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
@@ -17,11 +18,15 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from openpyxl import load_workbook
 
+from apps.core.validators import validate_phone_number
 from apps.ofw.forms import (
     CheckInForm,
     ConcernForm,
     EmergencyContactForm,
+    FamilyContactForm,
     MonitoringReportForm,
+    OFWPortalProfileForm,
+    SafeLocationSuggestionForm,
 )
 from apps.ofw.hotlines import (
     COUNTRY_HOTLINES,
@@ -50,6 +55,7 @@ from apps.ofw.models import (
 )
 from apps.ofw.roles import mark_as_ofw
 from apps.ofw.ratelimit import rate_limit
+from apps.users.forms import AgencyForm
 
 User = get_user_model()
 
@@ -5689,5 +5695,146 @@ class OFWActivityMiddlewareTests(TestCase):
         self.assertFalse(
             OFWActivity.objects.filter(user=staff).exists()
         )
+
+
+class PhoneNumberValidationTests(SimpleTestCase):
+    """All phone fields share one rule (see apps.core.validators)."""
+
+    def test_common_formats_are_accepted(self):
+        for value in (
+            '+63 917 000 0001',
+            '(02) 8556-7548',
+            '0917.123.4567',
+            '+41 22 716 32 00',
+            '911',
+            '1348',
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(validate_phone_number(value), value)
+
+    def test_blank_phone_is_allowed(self):
+        self.assertEqual(validate_phone_number(''), '')
+        self.assertEqual(validate_phone_number(None), '')
+
+    def test_letters_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('CALL 911')
+
+    def test_plus_must_be_at_the_start(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('63+9171234567')
+
+    def test_multiple_plus_signs_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('+63+9171234567')
+
+    def test_too_few_digits_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('12')
+
+    def test_too_long_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('+63 917 000 0000 12345')
+
+    def test_lists_allow_separators(self):
+        value = '+63 2 8556 7548; 911'
+        self.assertEqual(
+            validate_phone_number(value, max_length=60, allow_lists=True),
+            value,
+        )
+
+    def test_lists_are_rejected_for_personal_numbers(self):
+        with self.assertRaises(ValidationError):
+            validate_phone_number('0917 123 4567; 0917 765 4321')
+
+
+class PhoneNumberFormTests(TestCase):
+    """Forms reject invalid numbers before they reach the database."""
+
+    def test_emergency_contact_form_rejects_letters(self):
+        form = EmergencyContactForm(
+            data={
+                'name': 'Bad Hotline',
+                'contact_type': 'emergency',
+                'phone': 'CALL 911',
+            },
+            user=None,
+        )
+        self.assertIn('phone', form.errors)
+
+    def test_family_contact_form_accepts_common_format(self):
+        form = FamilyContactForm(
+            data={
+                'name': 'Mama',
+                'relationship': 'Mother',
+                'phone': '+63 917 000 0001',
+            },
+            user=None,
+        )
+        self.assertNotIn('phone', form.errors)
+
+    def test_portal_profile_form_rejects_letters(self):
+        form = OFWPortalProfileForm(
+            data={
+                'first_name': 'Juan',
+                'last_name': 'Dela Cruz',
+                'sex': 'male',
+                'country': 'Philippines',
+                'contact_number': 'CALL ME',
+                'passport_number': 'P1234567A',
+            },
+            user=None,
+        )
+        self.assertIn('contact_number', form.errors)
+
+    def test_agency_form_rejects_letters(self):
+        form = AgencyForm(data={'name': 'Bad Agency', 'phone': 'CALL US'})
+        self.assertIn('phone', form.errors)
+
+    def test_safe_location_suggestion_accepts_list(self):
+        form = SafeLocationSuggestionForm(
+            data={
+                'name': 'Test Police Post',
+                'location_type': 'police_station',
+                'country': 'Philippines',
+                'phone': '+63 2 8556 7548; 911',
+            },
+            user=None,
+        )
+        self.assertNotIn('phone', form.errors)
+
+
+class PhoneNumberViewTests(TestCase):
+    """Manual POST endpoints apply the same rule as the forms."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username='phoneadmin',
+            email='phoneadmin@example.com',
+            password='Passw0rd!23',
+        )
+
+    def test_safe_location_save_rejects_letters(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('ofw:safe_location_save'), {
+            'name': 'Bad Phone Post',
+            'location_type': 'police_station',
+            'country': 'Philippines',
+            'phone': 'CALL 911',
+            'is_active': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(SafeLocation.objects.filter(name='Bad Phone Post').exists())
+
+    def test_safe_location_save_accepts_valid_number(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse('ofw:safe_location_save'), {
+            'name': 'Good Phone Post',
+            'location_type': 'police_station',
+            'country': 'Philippines',
+            'phone': '+63 2 8556 7548; 911',
+            'is_active': 'on',
+        })
+        self.assertTrue(SafeLocation.objects.filter(name='Good Phone Post').exists())
 
 
