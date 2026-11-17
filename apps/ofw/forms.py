@@ -113,7 +113,26 @@ class StyledModelForm(forms.ModelForm):
                 widget.input_type = 'date'
 
 
-class OFWProfileForm(StyledModelForm):
+class PassportNumberMixin:
+    """Validate the passport number and store a blank one as NULL.
+
+    ``passport_number`` is unique, so keeping blank values as ``''`` would make
+    every profile without a passport collide with the first one.  ``None`` is
+    ignored by Django's unique validation and stored as NULL in the database.
+    """
+
+    def clean_passport_number(self):
+        value = (self.cleaned_data.get('passport_number') or '').strip()
+        if not value:
+            return None
+        if len(value) > 20:
+            raise ValidationError('Passport number must be 20 characters or less.')
+        if not re.fullmatch(r'[A-Za-z0-9]+', value):
+            raise ValidationError('Passport number must contain letters and numbers only.')
+        return value
+
+
+class OFWProfileForm(PassportNumberMixin, StyledModelForm):
     user = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
         required=False,
@@ -432,7 +451,7 @@ class MonitoringReportForm(StyledModelForm):
         return attachment
 
 
-class OFWPortalProfileForm(StyledModelForm):
+class OFWPortalProfileForm(PassportNumberMixin, StyledModelForm):
     """Fields an OFW may maintain on their own profile.
 
     Welfare status and case remarks stay under management control, so they are
@@ -513,16 +532,6 @@ class OFWPortalProfileForm(StyledModelForm):
                     ),
                     widget=forms.Select(attrs={'class': 'form-select'}),
                 )
-
-    def clean_passport_number(self):
-        value = (self.cleaned_data.get('passport_number') or '').strip()
-        if not value:
-            return value
-        if len(value) > 20:
-            raise ValidationError('Passport number must be 20 characters or less.')
-        if not re.fullmatch(r'[A-Za-z0-9]+', value):
-            raise ValidationError('Passport number must contain letters and numbers only.')
-        return value
 
     def clean_contact_number(self):
         value = (self.cleaned_data.get('contact_number') or '').strip()
