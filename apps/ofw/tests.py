@@ -120,6 +120,64 @@ class OFWCrudTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn('error', response.json())
 
+    def test_edit_keeps_a_legacy_staff_link(self):
+        profile = OFWProfile.objects.create(
+            user=self.user, first_name='Legacy', last_name='Record',
+        )
+        response = self.client.post(reverse('ofw:profile_save_ajax'), {
+            'id': profile.pk,
+            'user': self.user.pk,
+            'first_name': 'Legacy',
+            'last_name': 'Record',
+            'country': 'Qatar',
+            'welfare_status': 'active',
+        })
+        self.assertEqual(response.status_code, 200)
+        profile.refresh_from_db()
+        self.assertEqual(profile.user_id, self.user.pk)
+
+    def test_edit_profile_updates_the_existing_record(self):
+        ofw_user = User.objects.create_user(
+            username='ofw-edit', password='Passw0rd!23'
+        )
+        profile = OFWProfile.objects.create(
+            user=ofw_user, first_name='Ana', last_name='Reyes', country='Dubai',
+        )
+        total_before = OFWProfile.objects.count()
+        response = self.client.post(reverse('ofw:profile_save_ajax'), {
+            'id': profile.pk,
+            'user': ofw_user.pk,
+            'first_name': 'Ana',
+            'last_name': 'Reyes',
+            'country': 'Qatar',
+            'welfare_status': 'active',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(OFWProfile.objects.count(), total_before)
+        profile.refresh_from_db()
+        self.assertEqual(profile.country, 'Qatar')
+        self.assertEqual(profile.user_id, ofw_user.pk)
+
+    def test_create_profile_rejects_an_account_that_already_has_one(self):
+        ofw_user = User.objects.create_user(
+            username='ofw-linked', password='Passw0rd!23'
+        )
+        OFWProfile.objects.create(
+            user=ofw_user, first_name='Ana', last_name='Reyes',
+        )
+        response = self.client.post(reverse('ofw:profile_save_ajax'), {
+            'user': ofw_user.pk,
+            'first_name': 'Duplicate',
+            'last_name': 'Attempt',
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('already has an OFW profile', response.json()['error'])
+        self.assertEqual(OFWProfile.objects.filter(user=ofw_user).count(), 1)
+
+    def test_edit_modal_preserves_the_hidden_record_id(self):
+        response = self.client.get(reverse('ofw:profile_list'))
+        self.assertContains(response, "el.name === 'csrfmiddlewaretoken' || el.name === 'id'")
+
     def test_get_ajax_returns_record(self):
         response = self.client.get(reverse('ofw:profile_get_ajax', args=[self.ofw.pk]))
         self.assertEqual(response.status_code, 200)

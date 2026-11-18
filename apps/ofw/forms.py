@@ -186,18 +186,15 @@ class OFWProfileForm(PassportNumberMixin, PhoneNumberMixin, StyledModelForm):
             for name in ('user', 'agency_org', 'welfare_status', 'remarks'):
                 self.fields.pop(name, None)
         elif 'user' in self.fields:
-            # Only real OFW login accounts can own a profile.  Offer unlinked
-            # accounts, plus the currently linked account when editing, so an
-            # orphaned profile can be connected without breaking an edit.
+            # Only real OFW login accounts can own a profile.  Active OFW
+            # accounts are offered for new links, and any account that already
+            # owns a profile stays in the list so the shared edit modal can
+            # show the account a record is linked to; clean_user() stops an
+            # account from being linked to a second profile.
             accounts = get_user_model().objects.filter(
-                is_active=True, is_staff=False, is_superuser=False,
-            )
-            if self.instance.pk and self.instance.user_id:
-                accounts = accounts.filter(
-                    Q(pk=self.instance.user_id) | Q(ofw_profiles__isnull=True)
-                ).distinct()
-            else:
-                accounts = accounts.filter(ofw_profiles__isnull=True)
+                Q(is_active=True, is_staff=False, is_superuser=False)
+                | Q(ofw_profiles__isnull=False)
+            ).distinct()
             self.fields['user'].queryset = accounts.order_by(
                 'first_name', 'last_name', 'username',
             )
@@ -208,6 +205,24 @@ class OFWProfileForm(PassportNumberMixin, PhoneNumberMixin, StyledModelForm):
                 'In Danger: act immediately. Repatriated: no longer abroad. '
                 'Unreachable: no contact yet, please verify.'
             )
+
+    def clean_user(self):
+        account = self.cleaned_data.get('user')
+        if account is None:
+            return account
+        if self.instance.pk and self.instance.user_id == account.pk:
+            # Keep an existing link untouched, even for legacy records that
+            # share an account, so an unrelated profile edit is never blocked.
+            return account
+        linked = OFWProfile.objects.filter(user=account)
+        if self.instance.pk:
+            linked = linked.exclude(pk=self.instance.pk)
+        if linked.exists():
+            raise ValidationError(
+                'That portal account already has an OFW profile. '
+                'Edit the existing profile instead.'
+            )
+        return account
 
 
 class WelfareAssessmentForm(StyledModelForm):

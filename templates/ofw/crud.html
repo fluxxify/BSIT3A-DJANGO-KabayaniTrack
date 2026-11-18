@@ -439,7 +439,10 @@
 
   function fillForm(data) {
     form.querySelectorAll('[name]').forEach(function (el) {
-      if (el.name === 'csrfmiddlewaretoken') return;
+      // Never overwrite the hidden primary key.  Row data is keyed by form
+      // field name and has no "id" entry, so treating it like a normal field
+      // would blank the value and turn every edit into a new record.
+      if (el.name === 'csrfmiddlewaretoken' || el.name === 'id') return;
       const val = data[el.name] !== undefined ? data[el.name] : '';
       if (el.type === 'checkbox') {
         el.checked = val === 'True' || val === 'true' || val === '1';
@@ -538,8 +541,9 @@
       currentId = button.getAttribute('data-id');
       title.textContent = 'Edit {{ entity }}';
       submitBtn.textContent = 'Update';
-      document.getElementById('crud_id').value = currentId;
       fillForm(rowData[currentId] || {});
+      // Set the primary key after filling so a field copy can never clear it.
+      document.getElementById('crud_id').value = currentId;
     } else {
       currentId = null;
       title.textContent = '{{ add_label }}';
