@@ -908,6 +908,30 @@ class TwoFactorSecurityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('chart.googleapis.com', response.content.decode())
         self.assertIn('manual_entry_key', response.json())
+        self.assertEqual(len(response.json()['backup_codes']), 8)
+
+    def test_backup_code_completes_login_only_once(self):
+        from apps.users.totp import hash_backup_code
+
+        backup_code = 'ABCD1234'
+        self.tfa_model.objects.filter(user=self.staff).update(
+            backup_codes_hash=hash_backup_code(backup_code)
+        )
+
+        self.client.force_login(self.staff)
+        first = self.client.post(
+            reverse('users:twofactor_login_verify'), {'code': backup_code}
+        )
+        self.assertEqual(first.status_code, 302)
+        self.assertTrue(self.client.session['2fa_verified'])
+
+        self.client.logout()
+        self.client.force_login(self.staff)
+        second = self.client.post(
+            reverse('users:twofactor_login_verify'), {'code': backup_code}
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertFalse(self.client.session.get('2fa_verified', False))
 
     def test_setup_requires_the_current_password(self):
         self.client.force_login(self.other)

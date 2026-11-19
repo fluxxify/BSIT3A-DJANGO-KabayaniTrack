@@ -19,7 +19,14 @@ from django.views.decorators.http import require_POST
 from apps.ofw.ratelimit import rate_limit
 
 from .models import UserTwoFactor
-from .totp import generate_backup_codes, generate_secret, verify_totp
+from .totp import (
+    consume_backup_code,
+    generate_backup_codes,
+    generate_secret,
+    hash_backup_code,
+    verify_backup_code,
+    verify_totp,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -106,9 +113,10 @@ def twofactor_setup(request):
     tfa.save(update_fields=['secret_key'])
 
     backup_codes = generate_backup_codes()
-    # Store hashed backup codes so they can be checked but not read back.
-    from django.contrib.auth.hashers import make_password
-    tfa.backup_codes_hash = make_password('\n'.join(backup_codes))
+    # Keyed digests: the plain codes are shown once and never stored.
+    tfa.backup_codes_hash = '\n'.join(
+        hash_backup_code(code) for code in backup_codes
+    )
     tfa.save(update_fields=['backup_codes_hash'])
 
     return JsonResponse({
@@ -214,14 +222,33 @@ def twofactor_login_verify(request):
     tfa = UserTwoFactor.objects.filter(user=request.user).first()
     if not tfa or not tfa.is_enabled or not tfa.secret_key:
         return fail('Two-factor is not enabled for this account.')
-    if not verify_totp(tfa.secret_key, code):
+
+    used_backup_code = False
+    if code.isdigit() and len(code) == 6:
+        valid = verify_totp(tfa.secret_key, code)
+    else:
+        # Anything else is treated as a single-use backup code.
+        valid = verify_backup_code(tfa.backup_codes_hash, code)
+        used_backup_code = valid
+    if not valid:
         return fail('Invalid code.')
 
+    fields = ['last_verified_at']
     tfa.last_verified_at = timezone.now()
-    tfa.save(update_fields=['last_verified_at'])
+    if used_backup_code:
+        tfa.backup_codes_hash = consume_backup_code(
+            tfa.backup_codes_hash, code
+        )
+        fields.append('backup_codes_hash')
+    tfa.save(update_fields=fields)
     request.session['2fa_verified'] = True
     request.session['2fa_user_id'] = request.user.pk
-    _audit(request, request.user, {'event': '2fa_login_verified'})
+    _audit(request, request.user, {
+        'event': (
+            '2fa_backup_code_used' if used_backup_code
+            else '2fa_login_verified'
+        ),
+    })
 
     if _wants_json(request):
         return JsonResponse({'ok': True})

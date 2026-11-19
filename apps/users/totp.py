@@ -9,8 +9,11 @@ import base64
 import hashlib
 import hmac
 import os
+import secrets
 import struct
 import time
+
+from django.conf import settings
 
 
 def generate_secret(length=10):
@@ -48,12 +51,44 @@ def verify_totp(secret, code, timestep=30, window=1, now=None):
 
 def generate_backup_codes(count=8, length=8):
     """Return a list of single-use backup codes."""
+    alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
     codes = []
     while len(codes) < count:
-        code = ''.join(
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[os.urandom(1)[0] % 36]
-            for _ in range(length)
-        )
+        code = ''.join(secrets.choice(alphabet) for _ in range(length))
         if code not in codes:
             codes.append(code)
     return codes
+
+
+# Backup codes are stored as keyed digests.  The digest is truncated to 28
+# hex characters (112 bits) so eight codes still fit the 255-character model
+# field; that is far beyond any brute-force budget for an 8-character code.
+BACKUP_DIGEST_LENGTH = 28
+
+
+def hash_backup_code(code):
+    """Return a stable, keyed digest for a backup code."""
+    normalized = str(code or '').strip().upper().encode('ascii', 'ignore')
+    return hmac.new(
+        settings.SECRET_KEY.encode('utf-8'), normalized, hashlib.sha256,
+    ).hexdigest()[:BACKUP_DIGEST_LENGTH]
+
+
+def verify_backup_code(stored, code):
+    """Check ``code`` against a newline-separated list of hashed codes."""
+    if not stored or not code:
+        return False
+    digest = hash_backup_code(code)
+    return any(
+        hmac.compare_digest(line.strip(), digest)
+        for line in stored.splitlines() if line.strip()
+    )
+
+
+def consume_backup_code(stored, code):
+    """Return the remaining hashes after removing the used backup code."""
+    digest = hash_backup_code(code)
+    return '\n'.join(
+        line for line in (stored or '').splitlines()
+        if line.strip() and not hmac.compare_digest(line.strip(), digest)
+    )
