@@ -243,6 +243,24 @@ class OFWCrudTests(TestCase):
         self.assertEqual(response['Content-Type'], 'text/csv')
         self.assertIn(b'Juan', response.content)
 
+    def test_exports_neutralize_spreadsheet_formulas(self):
+        self.ofw.first_name = '=HYPERLINK("http://evil.example","click")'
+        self.ofw.last_name = '+1+1'
+        self.ofw.save()
+
+        csv_response = self.client.get(
+            reverse('ofw:profile_export'), {'format': 'csv'}
+        )
+        content = csv_response.content.decode('utf-8')
+        self.assertIn("'=HYPERLINK", content)
+        self.assertIn("'+1+1", content)
+
+        xlsx_response = self.client.get(reverse('ofw:profile_export'))
+        workbook = load_workbook(BytesIO(xlsx_response.content))
+        cells = [cell for row in workbook.active.iter_rows() for cell in row]
+        self.assertFalse(any(cell.data_type == 'f' for cell in cells))
+        self.assertTrue(any(str(cell.value).startswith("'=") for cell in cells))
+
     def test_list_page_has_excel_export_button(self):
         response = self.client.get(reverse('ofw:profile_list'))
         self.assertContains(response, 'Export Excel')

@@ -794,3 +794,113 @@ class AgencyUserManagementTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertFalse(User.objects.filter(username='blocked_account').exists())
+
+
+class TwoFactorSecurityTests(TestCase):
+    """2FA must not be bypassable and must not leak its TOTP seed."""
+
+    def setUp(self):
+        from apps.users.models import UserTwoFactor
+        from apps.users.totp import generate_secret
+
+        self.tfa_model = UserTwoFactor
+        self.admin = User.objects.create_superuser(
+            username='tfa_admin', email='tfa_admin@example.com',
+            password='Passw0rd!23',
+        )
+        self.staff = User.objects.create_user(
+            username='tfa_staff', password='Passw0rd!23', is_staff=True
+        )
+        self.other = User.objects.create_user(
+            username='tfa_other', password='Passw0rd!23', is_staff=True
+        )
+        self.secret = generate_secret()
+        self.tfa_model.objects.create(
+            user=self.staff, secret_key=self.secret, is_enabled=True,
+        )
+
+    def _mark_verified(self):
+        session = self.client.session
+        session['2fa_verified'] = True
+        session.save()
+
+    def test_unverified_session_cannot_disable_2fa(self):
+        # Password-only session: the old code let this switch 2FA off and
+        # walk into the console.  The endpoint is no longer exempt.
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse('users:twofactor_disable'), {'user_id': self.staff.pk}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Two-Factor Verification')
+        self.assertTrue(self.tfa_model.objects.get(user=self.staff).is_enabled)
+
+    def test_verified_staff_can_disable_own_2fa(self):
+        self.client.force_login(self.staff)
+        self._mark_verified()
+        response = self.client.post(
+            reverse('users:twofactor_disable'), {'user_id': self.staff.pk}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.tfa_model.objects.get(user=self.staff).is_enabled)
+
+    def test_staff_cannot_disable_another_users_2fa(self):
+        self.client.force_login(self.staff)
+        self._mark_verified()
+        response = self.client.post(
+            reverse('users:twofactor_disable'), {'user_id': self.other.pk}
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(self.tfa_model.objects.get(user=self.staff).is_enabled)
+
+    def test_superuser_can_disable_another_users_2fa(self):
+        self.client.force_login(self.admin)
+        self._mark_verified()
+        response = self.client.post(
+            reverse('users:twofactor_disable'), {'user_id': self.staff.pk}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.tfa_model.objects.get(user=self.staff).is_enabled)
+
+    def test_login_verification_is_rate_limited(self):
+        self.client.force_login(self.staff)
+        last = None
+        for _ in range(9):
+            last = self.client.post(
+                reverse('users:twofactor_login_verify'), {'code': '000000'}
+            )
+
+        self.assertEqual(last.status_code, 429)
+
+    def test_login_verification_redirects_normal_form_posts(self):
+        self.client.force_login(self.staff)
+        from apps.users.totp import generate_totp
+        code = generate_totp(self.secret)
+        response = self.client.post(
+            reverse('users:twofactor_login_verify'),
+            {'code': code, 'next': '/home/'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/home/')
+        self.assertTrue(self.client.session['2fa_verified'])
+
+    def test_admin_url_requires_verification(self):
+        # /admin/ used to be exempt, giving a password-only bypass.
+        self.client.force_login(self.staff)
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Two-Factor Verification')
+
+    def test_setup_does_not_send_secret_to_a_third_party(self):
+        self.client.force_login(self.other)
+        response = self.client.post(reverse('users:twofactor_setup'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('chart.googleapis.com', response.content.decode())
+        self.assertIn('manual_entry_key', response.json())

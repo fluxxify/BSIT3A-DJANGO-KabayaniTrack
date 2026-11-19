@@ -276,6 +276,19 @@ def _serialize(value):
     return str(value)
 
 
+def _spreadsheet_safe(value):
+    """Neutralize spreadsheet formula injection.
+
+    A name, address or concern description that starts with ``=``, ``+``,
+    ``-`` or ``@`` is executed as a formula when the exported file is opened
+    in Excel/LibreOffice.  Prefixing the text with an apostrophe keeps it as
+    text (the apostrophe is a formatting marker, not part of the value).
+    """
+    if isinstance(value, str) and value.startswith(('=', '+', '-', '@', '\t', '\r')):
+        return "'" + value
+    return value
+
+
 def _excel_value(value):
     """Convert a model value to something openpyxl can safely store."""
     if value is None:
@@ -292,7 +305,7 @@ def _excel_value(value):
         return float(value)
     if hasattr(value, 'pk'):
         return str(value.pk)
-    return str(value)
+    return _spreadsheet_safe(str(value))
 
 
 def _xlsx_response(queryset, field_names, field_labels, entity):
@@ -745,7 +758,7 @@ def make_crud(*, model, form_class, columns, search_fields=(), order_by=None,
                         value = str(value.pk)
                     elif value is None:
                         value = ''
-                    row.append(str(value))
+                    row.append(_spreadsheet_safe(str(value)))
                 writer.writerow(row)
             export_label = 'CSV'
         else:

@@ -12,18 +12,22 @@ Staff and superuser accounts that manage sensitive OFW data must complete
 
 import logging
 
-from django.shortcuts import redirect
-from django.urls import reverse
+from django.shortcuts import redirect, render
+from django.urls import Resolver404, resolve
 
 logger = logging.getLogger(__name__)
 
 # Paths that do not require 2FA verification even for staff.
+#
+# ``twofactor_disable`` is deliberately NOT exempt: otherwise a stolen
+# password alone could switch 2FA off and walk into the console.  The same
+# applies to /admin/ (see below) - a superuser with 2FA enabled must verify
+# before Django admin is served, otherwise that URL is a full bypass.
 _EXEMPT_PATHS = {
-    'users:twofactor_setup',
-    'users:twofactor_verify',
-    'users:twofactor_disable',
-    'users:twofactor_login_verify',
-    'users:twofactor_status',
+    'twofactor_setup',
+    'twofactor_verify',
+    'twofactor_login_verify',
+    'twofactor_status',
     'logout',
     'login',
     'password_reset',
@@ -47,18 +51,29 @@ class TwoFactorMiddleware:
             response = self.get_response(request)
         return response
 
+    def _url_name(self, request):
+        """Resolve the URL name even before the view handler runs.
+
+        ``request.resolver_match`` is only set by Django's innermost handler,
+        which runs *after* middleware.  Relying on it alone made every path
+        look unexempt - including the verify endpoint itself (an unbreakable
+        loop) and the disable endpoint.
+        """
+        match = getattr(request, 'resolver_match', None)
+        if match is None:
+            try:
+                match = resolve(request.path_info)
+            except Resolver404:
+                return None
+        return match.url_name
+
     def _enforce(self, request, user):
         # Only staff/superuser are subject to mandatory 2FA.
         if not (user.is_staff or user.is_superuser):
             return None
 
         # Always allow 2FA setup / login and auth pages.
-        resolved = getattr(request, 'resolver_match', None)
-        if resolved and resolved.url_name in _EXEMPT_PATHS:
-            return None
-        if request.path.startswith('/admin/'):
-            # Django admin has its own auth; 2FA applies to the KabayaniTrack
-            # console, not to /admin/.  Keep admin accessible but note it.
+        if self._url_name(request) in _EXEMPT_PATHS:
             return None
 
         from apps.users.models import UserTwoFactor
