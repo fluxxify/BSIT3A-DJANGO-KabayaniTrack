@@ -164,6 +164,10 @@ def twofactor_verify(request):
     tfa.last_totp_step = step
     tfa.last_verified_at = None
     tfa.save(update_fields=['is_enabled', 'last_totp_step', 'last_verified_at'])
+    # Activating the factor proves possession of the seed, so the current
+    # session is verified too (no second prompt right after enrollment).
+    request.session['2fa_verified'] = True
+    request.session['2fa_user_id'] = request.user.pk
     _audit(request, request.user, {'event': '2fa_enabled'})
     messages.success(request, 'Two-factor authentication is now active. Save your backup codes.')
     return JsonResponse({'ok': True})

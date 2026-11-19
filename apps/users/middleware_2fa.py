@@ -7,7 +7,8 @@ Staff and superuser accounts that manage sensitive OFW data must complete
 2. For staff/superuser with 2FA enabled but no verified session: redirects to
    the 2FA verification page (or setup if 2FA is not enabled yet).
 3. Sets a session flag ``2fa_verified`` after successful TOTP verification.
-4. OFW accounts are never forced into 2FA (opt-in only).
+4. OFW accounts are never forced to enroll, but once they opt in they must
+   present a code at login like everybody else.
 """
 
 import logging
@@ -92,33 +93,32 @@ class TwoFactorMiddleware:
         return match.url_name
 
     def _enforce(self, request, user):
-        # Only staff/superuser are subject to mandatory 2FA.
-        if not (user.is_staff or user.is_superuser):
-            return None
-
-        # Always allow 2FA setup / login and auth pages.
-        if self._url_name(request) in _EXEMPT_PATHS:
+        # 2FA endpoints and auth pages stay reachable while unverified.
+        url_name = self._url_name(request)
+        if url_name in _EXEMPT_PATHS:
             return None
 
         from apps.users.models import UserTwoFactor
         tfa = UserTwoFactor.objects.filter(user=user).first()
 
         if not tfa or not tfa.is_enabled:
-            # 2FA not enabled yet.  During the grace period the console stays
-            # usable and a banner reminds the user; after it, staff are sent
-            # to the enrollment page (never a dead end: that page works).
+            # Only privileged accounts are pushed to enroll, and only after
+            # their grace period.  OFW accounts opt in on the security page.
+            if not (user.is_staff or user.is_superuser):
+                return None
             if (
                 self._enrollment_overdue(user)
-                and self._url_name(request) not in _ENROLLMENT_EXEMPT
+                and url_name not in _ENROLLMENT_EXEMPT
             ):
                 return redirect('users:security_settings')
             return None
 
+        # Anyone who enabled 2FA must present the second factor - including
+        # OFW accounts that opted in.  Otherwise enabling it would be
+        # decorative for them.
         if request.session.get('2fa_verified'):
             return None
 
-        # 2FA enabled but session not verified: show the verification page.
-        from django.shortcuts import render
         return render(
             request, 'auth/twofactor_verify.html',
             {'next': request.get_full_path()},

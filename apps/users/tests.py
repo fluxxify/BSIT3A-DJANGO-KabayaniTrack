@@ -999,6 +999,30 @@ class TwoFactorSecurityTests(TestCase):
         self.assertIn('issuer=KabayaniTrack', uri)
         self.assertIn('secret=', uri)
 
+    def test_generated_secret_has_at_least_128_bits(self):
+        import base64
+
+        from apps.users.totp import generate_secret
+
+        secret = generate_secret()
+        padded = secret + '=' * ((8 - len(secret) % 8) % 8)
+        self.assertGreaterEqual(len(base64.b32decode(padded)), 16)
+
+    def test_ofw_who_enables_2fa_must_verify_before_portal(self):
+        # Opt-in must actually enforce; otherwise the feature is decorative.
+        from apps.users.totp import generate_secret
+
+        ofw = User.objects.create_user(
+            username='tfa_ofw', password='Passw0rd!23'
+        )
+        self.tfa_model.objects.create(
+            user=ofw, secret_key=generate_secret(), is_enabled=True,
+        )
+        self.client.force_login(ofw)
+        response = self.client.get(reverse('ofw:portal'))
+
+        self.assertContains(response, 'Two-Factor Verification')
+
     def _overdue_staff(self, username):
         from datetime import timedelta
 

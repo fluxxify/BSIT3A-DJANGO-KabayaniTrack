@@ -16,8 +16,13 @@ import time
 from django.conf import settings
 
 
-def generate_secret(length=10):
-    """Return a random base32-encoded secret key."""
+def generate_secret(length=20):
+    """Return a random base32-encoded secret key.
+
+    RFC 4226 section 4 (R6) requires a shared secret of at least 128 bits and
+    recommends 160 bits, so 20 random bytes (160 bits, 32 base32 chars) is the
+    default.
+    """
     return base64.b32encode(os.urandom(length)).decode('ascii').rstrip('=')
 
 
