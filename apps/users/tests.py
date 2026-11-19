@@ -1015,10 +1015,27 @@ class TwoFactorSecurityTests(TestCase):
     def test_staff_must_enroll_after_grace_period(self):
         staff = self._overdue_staff('grace_staff')
         self.client.force_login(staff)
-        with override_settings(STAFF_2FA_REQUIRED=True, STAFF_2FA_GRACE_DAYS=14):
+        with override_settings(
+            STAFF_2FA_REQUIRED=True,
+            STAFF_2FA_GRACE_DAYS=14,
+            STAFF_2FA_POLICY_START='2020-01-01',
+        ):
             response = self.client.get(reverse('dashboard'))
 
         self.assertRedirects(response, reverse('users:security_settings'))
+
+    def test_existing_staff_get_grace_from_policy_start(self):
+        # Accounts created before 2FA shipped must not be locked out on day 1.
+        staff = self._overdue_staff('legacy_staff')
+        self.client.force_login(staff)
+        with override_settings(
+            STAFF_2FA_REQUIRED=True,
+            STAFF_2FA_GRACE_DAYS=14,
+            STAFF_2FA_POLICY_START='2999-01-01',
+        ):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
 
     def test_staff_inside_grace_period_keeps_console_access(self):
         staff = User.objects.create_user(

@@ -1,11 +1,12 @@
 """Template context for the staff 2FA enrollment banner."""
 
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
+
+from .policy import enrollment_deadline
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +31,8 @@ def staff_2fa(request):
         if tfa and tfa.is_enabled:
             return {}
 
-        grace = int(getattr(settings, 'STAFF_2FA_GRACE_DAYS', 14))
         now = timezone.now()
-        deadline = (user.date_joined or now) + timedelta(days=grace)
+        deadline = enrollment_deadline(user, now=now)
         days_left = max(0, (deadline - now).days)
         return {
             'staff_2fa_warning': True,

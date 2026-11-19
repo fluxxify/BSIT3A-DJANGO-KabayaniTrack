@@ -66,18 +66,14 @@ class TwoFactorMiddleware:
     @staticmethod
     def _enrollment_overdue(user):
         """True when a staff account is past its 2FA enrollment grace period."""
-        from datetime import timedelta
-
         from django.conf import settings
         from django.utils import timezone
 
         if not getattr(settings, 'STAFF_2FA_REQUIRED', False):
             return False
-        grace = int(getattr(settings, 'STAFF_2FA_GRACE_DAYS', 14))
-        if grace <= 0:
-            return True
-        joined = user.date_joined or timezone.now()
-        return timezone.now() - joined > timedelta(days=grace)
+        from .policy import enrollment_deadline
+
+        return timezone.now() > enrollment_deadline(user)
 
     def _url_name(self, request):
         """Resolve the URL name even before the view handler runs.

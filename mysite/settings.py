@@ -224,6 +224,9 @@ SESSION_ABSOLUTE_TIMEOUT_OFW = int(
 # STAFF_2FA_REQUIRED=0 if an account cannot enroll.
 STAFF_2FA_REQUIRED = _env_bool('STAFF_2FA_REQUIRED', not DEBUG)
 STAFF_2FA_GRACE_DAYS = int(os.environ.get('STAFF_2FA_GRACE_DAYS', '14'))
+# The grace period counts from the later of date_joined and this date, so
+# accounts created before 2FA shipped still get the full grace period.
+STAFF_2FA_POLICY_START = os.environ.get('STAFF_2FA_POLICY_START', '2026-11-19')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
