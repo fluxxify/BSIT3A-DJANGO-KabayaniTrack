@@ -75,10 +75,20 @@
             the button below. On a computer, type the setup key into the app.
             Do not share the key with anyone.
           </div>
-          <a class="btn btn-primary w-100 mb-3" id="openAuthenticator" href="#" hidden>
+          <a class="btn btn-primary w-100 mb-2" id="openAuthenticator" href="#"
+             style="display: none">
             <i class="fas fa-mobile-screen-button me-1" aria-hidden="true"></i>
             Open in authenticator app
           </a>
+          <p class="text-muted small mb-2" id="openAuthenticatorHint"
+             style="display: none">
+            On a phone this opens your authenticator app. On a computer it may
+            do nothing - use the setup key below instead.
+          </p>
+          <button type="button" class="btn btn-outline-secondary w-100 mb-3"
+                  id="copyAuthLink" style="display: none">
+            Copy setup link
+          </button>
           <label class="form-label" for="secretKey">Setup key</label>
           <div class="input-group mb-3">
             <input type="text" class="form-control font-monospace" id="secretKey" readonly>
@@ -198,7 +208,19 @@
         var openAuth = document.getElementById('openAuthenticator');
         if (openAuth && data.otpauth_uri) {
           openAuth.href = data.otpauth_uri;
-          openAuth.hidden = false;
+          openAuth.style.display = '';
+          var authHint = document.getElementById('openAuthenticatorHint');
+          if (authHint) authHint.style.display = '';
+          var copyAuthLink = document.getElementById('copyAuthLink');
+          if (copyAuthLink) {
+            copyAuthLink.style.display = '';
+            copyAuthLink.addEventListener('click', async function () {
+              try {
+                await navigator.clipboard.writeText(data.otpauth_uri);
+                copyAuthLink.textContent = 'Setup link copied';
+              } catch (error) { /* clipboard unavailable */ }
+            });
+          }
         }
         document.getElementById('backupCodes').textContent =
           (data.backup_codes || []).join('\n');

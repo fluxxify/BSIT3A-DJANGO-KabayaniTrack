@@ -995,7 +995,7 @@ class TwoFactorSecurityTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         uri = response.json()['otpauth_uri']
-        self.assertTrue(uri.startswith('otpauth://totp/'))
+        self.assertTrue(uri.startswith('otpauth://totp/KabayaniTrack:'))
         self.assertIn('issuer=KabayaniTrack', uri)
         self.assertIn('secret=', uri)
 

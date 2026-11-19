@@ -130,9 +130,11 @@ def twofactor_setup(request):
         # string.  The client/authenticator app can render it locally.
         'manual_entry_key': secret,
         # One tap on a phone opens the authenticator app directly.  The URI is
-        # generated locally and never sent to a third party.
+        # generated locally and never sent to a third party.  Keep the colon
+        # in the label literal (the Key URI format examples use
+        # "otpauth://totp/Issuer:account"); only the account part is escaped.
         'otpauth_uri': (
-            f'otpauth://totp/{quote("KabayaniTrack:" + request.user.username, safe="")}'
+            f'otpauth://totp/{quote("KabayaniTrack:" + request.user.username, safe=":")}'
             f'?secret={secret}&issuer=KabayaniTrack'
             f'&algorithm=SHA1&digits=6&period=30'
         ),
