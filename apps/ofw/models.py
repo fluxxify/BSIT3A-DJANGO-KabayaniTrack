@@ -384,7 +384,7 @@ class ConcernProof(models.Model):
 
     IMAGE_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp')
     VIDEO_EXTENSIONS = ('.mp4', '.mov', '.webm', '.m4v', '.avi', '.mkv', '.3gp')
-    MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB per file
+    MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB per file
     MAX_FILES = 5
 
     concern = models.ForeignKey(

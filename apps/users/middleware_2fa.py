@@ -36,6 +36,18 @@ _EXEMPT_PATHS = {
     'password_reset_complete',
 }
 
+# Paths a staff member may still reach while being forced to enroll.  This is
+# intentionally narrower than ``_EXEMPT_PATHS``: in particular it does NOT let
+# an unverified session disable 2FA.
+_ENROLLMENT_EXEMPT = {
+    'security_settings',
+    'twofactor_setup',
+    'twofactor_verify',
+    'twofactor_status',
+    'logout',
+    'login',
+}
+
 
 class TwoFactorMiddleware:
     def __init__(self, get_response):
@@ -50,6 +62,22 @@ class TwoFactorMiddleware:
         if response is None:
             response = self.get_response(request)
         return response
+
+    @staticmethod
+    def _enrollment_overdue(user):
+        """True when a staff account is past its 2FA enrollment grace period."""
+        from datetime import timedelta
+
+        from django.conf import settings
+        from django.utils import timezone
+
+        if not getattr(settings, 'STAFF_2FA_REQUIRED', False):
+            return False
+        grace = int(getattr(settings, 'STAFF_2FA_GRACE_DAYS', 14))
+        if grace <= 0:
+            return True
+        joined = user.date_joined or timezone.now()
+        return timezone.now() - joined > timedelta(days=grace)
 
     def _url_name(self, request):
         """Resolve the URL name even before the view handler runs.
@@ -80,9 +108,14 @@ class TwoFactorMiddleware:
         tfa = UserTwoFactor.objects.filter(user=user).first()
 
         if not tfa or not tfa.is_enabled:
-            # 2FA not enabled yet: one-time nudge to set it up, but do not
-            # block console access so existing staff are not locked out.
-            # The setup link is rendered in the sidebar.
+            # 2FA not enabled yet.  During the grace period the console stays
+            # usable and a banner reminds the user; after it, staff are sent
+            # to the enrollment page (never a dead end: that page works).
+            if (
+                self._enrollment_overdue(user)
+                and self._url_name(request) not in _ENROLLMENT_EXEMPT
+            ):
+                return redirect('users:security_settings')
             return None
 
         if request.session.get('2fa_verified'):

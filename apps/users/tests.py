@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 User = get_user_model()
@@ -967,3 +967,135 @@ class TwoFactorSecurityTests(TestCase):
         response = self.client.get(reverse('users:security_settings'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Enable two-factor authentication')
+
+    def test_totp_code_cannot_be_replayed(self):
+        from apps.users.totp import generate_totp
+
+        code = generate_totp(self.secret)
+        self.client.force_login(self.staff)
+        first = self.client.post(
+            reverse('users:twofactor_login_verify'), {'code': code}
+        )
+        self.assertEqual(first.status_code, 302)
+        self.assertTrue(self.client.session.get('2fa_verified'))
+
+        self.client.logout()
+        self.client.force_login(self.staff)
+        second = self.client.post(
+            reverse('users:twofactor_login_verify'), {'code': code}
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertFalse(self.client.session.get('2fa_verified', False))
+
+    def test_setup_returns_one_tap_authenticator_uri(self):
+        self.client.force_login(self.other)
+        response = self.client.post(
+            reverse('users:twofactor_setup'), {'password': 'Passw0rd!23'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        uri = response.json()['otpauth_uri']
+        self.assertTrue(uri.startswith('otpauth://totp/'))
+        self.assertIn('issuer=KabayaniTrack', uri)
+        self.assertIn('secret=', uri)
+
+    def _overdue_staff(self, username):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        staff = User.objects.create_user(
+            username=username, password='Passw0rd!23', is_staff=True
+        )
+        User.objects.filter(pk=staff.pk).update(
+            date_joined=timezone.now() - timedelta(days=30)
+        )
+        return staff
+
+    def test_staff_must_enroll_after_grace_period(self):
+        staff = self._overdue_staff('grace_staff')
+        self.client.force_login(staff)
+        with override_settings(STAFF_2FA_REQUIRED=True, STAFF_2FA_GRACE_DAYS=14):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertRedirects(response, reverse('users:security_settings'))
+
+    def test_staff_inside_grace_period_keeps_console_access(self):
+        staff = User.objects.create_user(
+            username='fresh_staff', password='Passw0rd!23', is_staff=True
+        )
+        self.client.force_login(staff)
+        with override_settings(STAFF_2FA_REQUIRED=True, STAFF_2FA_GRACE_DAYS=14):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_security_page_is_reachable_after_grace_period(self):
+        staff = self._overdue_staff('overdue_staff')
+        self.client.force_login(staff)
+        with override_settings(STAFF_2FA_REQUIRED=True, STAFF_2FA_GRACE_DAYS=14):
+            response = self.client.get(reverse('users:security_settings'))
+
+        self.assertEqual(response.status_code, 200)
+
+
+class SessionTimeoutTests(TestCase):
+    """Role-specific idle and absolute session limits."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='timeout_staff', password='Passw0rd!23', is_staff=True
+        )
+        self.ofw = User.objects.create_user(
+            username='timeout_ofw', password='Passw0rd!23'
+        )
+
+    def _age_session(self, idle_seconds=0, absolute_seconds=0):
+        import time
+
+        session = self.client.session
+        now = int(time.time())
+        session['last_activity'] = now - idle_seconds
+        session['auth_started_at'] = now - absolute_seconds
+        session.save()
+
+    def test_staff_idle_session_is_logged_out(self):
+        self.client.force_login(self.staff)
+        self._age_session(idle_seconds=4000, absolute_seconds=10)
+        with override_settings(SESSION_IDLE_TIMEOUT=1800):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('timeout=idle', response['Location'])
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_staff_absolute_session_expires(self):
+        self.client.force_login(self.staff)
+        self._age_session(idle_seconds=10, absolute_seconds=50000)
+        with override_settings(SESSION_ABSOLUTE_TIMEOUT=12 * 3600):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('timeout=expired', response['Location'])
+
+    def test_active_staff_session_is_kept(self):
+        self.client.force_login(self.staff)
+        self._age_session(idle_seconds=10, absolute_seconds=10)
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_staff_idle_limit_is_shorter_than_ofw(self):
+        self.client.force_login(self.staff)
+        self._age_session(idle_seconds=3000, absolute_seconds=10)
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('timeout=idle', response['Location'])
+
+    def test_ofw_session_uses_longer_idle_limit(self):
+        self.client.force_login(self.ofw)
+        self._age_session(idle_seconds=3000, absolute_seconds=10)
+        self.client.get(reverse('ofw:portal'))
+
+        self.assertIn('_auth_user_id', self.client.session)

@@ -53,6 +53,24 @@
             {% endif %}
             <main class="page-body" id="main-content" tabindex="-1">
                 <div class="container-xl">
+                    {% if staff_2fa_warning %}
+                    <div class="alert alert-warning d-print-none" role="status">
+                        <div class="d-flex">
+                            <div class="me-2"><i class="fas fa-shield-halved" aria-hidden="true"></i></div>
+                            <div>
+                                <h4 class="alert-title">Two-factor authentication is required for staff</h4>
+                                <div class="text-muted">
+                                    {% if staff_2fa_days_left %}
+                                    You have {{ staff_2fa_days_left }} day{{ staff_2fa_days_left|pluralize }} left to enable it.
+                                    {% else %}
+                                    Your grace period has ended. Enable it to keep using the console.
+                                    {% endif %}
+                                    <a href="{{ staff_2fa_setup_url }}">Set it up now</a>.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
                     {% include 'theme/messages.html' %}
                     {% block content %}
                     {% endblock %}

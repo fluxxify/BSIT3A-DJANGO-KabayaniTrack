@@ -6,6 +6,8 @@ The JSON endpoints are used by the security page and the login flow.
 import json
 import logging
 
+from urllib.parse import quote
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -24,8 +26,8 @@ from .totp import (
     generate_backup_codes,
     generate_secret,
     hash_backup_code,
+    match_totp_step,
     verify_backup_code,
-    verify_totp,
 )
 
 logger = logging.getLogger(__name__)
@@ -127,6 +129,13 @@ def twofactor_setup(request):
         # third-party chart service: that would leak the TOTP seed in a query
         # string.  The client/authenticator app can render it locally.
         'manual_entry_key': secret,
+        # One tap on a phone opens the authenticator app directly.  The URI is
+        # generated locally and never sent to a third party.
+        'otpauth_uri': (
+            f'otpauth://totp/{quote("KabayaniTrack:" + request.user.username, safe="")}'
+            f'?secret={secret}&issuer=KabayaniTrack'
+            f'&algorithm=SHA1&digits=6&period=30'
+        ),
     })
 
 
@@ -145,12 +154,16 @@ def twofactor_verify(request):
         return JsonResponse(
             {'error': 'No setup in progress. Run setup first.'}, status=400,
         )
-    if not verify_totp(tfa.secret_key, code):
+    step = match_totp_step(tfa.secret_key, code)
+    if step is None:
+        return JsonResponse({'error': 'Invalid code. Try again.'}, status=400)
+    if tfa.last_totp_step is not None and step <= tfa.last_totp_step:
         return JsonResponse({'error': 'Invalid code. Try again.'}, status=400)
 
     tfa.is_enabled = True
+    tfa.last_totp_step = step
     tfa.last_verified_at = None
-    tfa.save(update_fields=['is_enabled', 'last_verified_at'])
+    tfa.save(update_fields=['is_enabled', 'last_totp_step', 'last_verified_at'])
     _audit(request, request.user, {'event': '2fa_enabled'})
     messages.success(request, 'Two-factor authentication is now active. Save your backup codes.')
     return JsonResponse({'ok': True})
@@ -158,6 +171,7 @@ def twofactor_verify(request):
 
 @login_required
 @require_POST
+@rate_limit('2fa-disable', 5, 300)
 def twofactor_disable(request):
     """Disable 2FA for yourself, or for another account as a superuser.
 
@@ -182,9 +196,10 @@ def twofactor_disable(request):
     tfa.secret_key = ''
     tfa.backup_codes_hash = ''
     tfa.last_verified_at = None
+    tfa.last_totp_step = None
     tfa.save(
         update_fields=['is_enabled', 'secret_key', 'backup_codes_hash',
-                       'last_verified_at']
+                       'last_verified_at', 'last_totp_step']
     )
     _audit(request, target, {
         'event': '2fa_disabled',
@@ -224,8 +239,12 @@ def twofactor_login_verify(request):
         return fail('Two-factor is not enabled for this account.')
 
     used_backup_code = False
+    matched_step = None
     if code.isdigit() and len(code) == 6:
-        valid = verify_totp(tfa.secret_key, code)
+        matched_step = match_totp_step(tfa.secret_key, code)
+        valid = matched_step is not None and (
+            tfa.last_totp_step is None or matched_step > tfa.last_totp_step
+        )
     else:
         # Anything else is treated as a single-use backup code.
         valid = verify_backup_code(tfa.backup_codes_hash, code)
@@ -235,6 +254,9 @@ def twofactor_login_verify(request):
 
     fields = ['last_verified_at']
     tfa.last_verified_at = timezone.now()
+    if matched_step is not None:
+        tfa.last_totp_step = matched_step
+        fields.append('last_totp_step')
     if used_backup_code:
         tfa.backup_codes_hash = consume_backup_code(
             tfa.backup_codes_hash, code

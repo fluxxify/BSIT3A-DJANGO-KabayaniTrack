@@ -69,6 +69,10 @@ class UserTwoFactor(models.Model):
     is_enabled = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     last_verified_at = models.DateTimeField(null=True, blank=True)
+    last_totp_step = models.BigIntegerField(
+        null=True, blank=True,
+        help_text='Last accepted TOTP time step (replay protection).',
+    )
 
     class Meta:
         db_table = 'tblusertwofactor'
@@ -82,12 +86,20 @@ class UserTwoFactor(models.Model):
         return self.secret_key
 
     def verify_code(self, code):
-        """Verify a TOTP code and record the verification time."""
-        from .totp import verify_totp
+        """Verify a TOTP code once and record the verification time.
+
+        A code that was already accepted is rejected even while its 30-second
+        window is still open (RFC 6238 section 5.2).
+        """
+        from .totp import match_totp_step
         if not self.secret_key:
             return False
-        ok = verify_totp(self.secret_key, code)
-        if ok:
-            self.last_verified_at = timezone.now()
-            self.save(update_fields=['last_verified_at'])
-        return ok
+        step = match_totp_step(self.secret_key, code)
+        if step is None:
+            return False
+        if self.last_totp_step is not None and step <= self.last_totp_step:
+            return False
+        self.last_totp_step = step
+        self.last_verified_at = timezone.now()
+        self.save(update_fields=['last_totp_step', 'last_verified_at'])
+        return True

@@ -71,9 +71,14 @@
 
         <div id="setupResult" class="d-none mt-3">
           <div class="alert alert-info">
-            Open your authenticator app, choose <strong>Add account</strong>,
-            then enter this key manually. Do not share it with anyone.
+            Open your authenticator app and add this account. On a phone, use
+            the button below. On a computer, type the setup key into the app.
+            Do not share the key with anyone.
           </div>
+          <a class="btn btn-primary w-100 mb-3" id="openAuthenticator" href="#" hidden>
+            <i class="fas fa-mobile-screen-button me-1" aria-hidden="true"></i>
+            Open in authenticator app
+          </a>
           <label class="form-label" for="secretKey">Setup key</label>
           <div class="input-group mb-3">
             <input type="text" class="form-control font-monospace" id="secretKey" readonly>
@@ -190,6 +195,11 @@
         });
         document.getElementById('secretKey').value =
           data.manual_entry_key || data.secret_key || '';
+        var openAuth = document.getElementById('openAuthenticator');
+        if (openAuth && data.otpauth_uri) {
+          openAuth.href = data.otpauth_uri;
+          openAuth.hidden = false;
+        }
         document.getElementById('backupCodes').textContent =
           (data.backup_codes || []).join('\n');
         setupForm.classList.add('d-none');

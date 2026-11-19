@@ -106,6 +106,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.ofw.middleware.OFWActivityMiddleware',
+    'apps.users.middleware_session.SessionTimeoutMiddleware',
     'mysite.security.SecurityHeadersMiddleware',
     'apps.users.middleware_2fa.TwoFactorMiddleware',
 ]
@@ -128,6 +129,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.ofw.context_processors.notifications',
                 'apps.ofw.context_processors.live_location',
+                'apps.users.context_processors.staff_2fa',
             ],
         },
     },
@@ -198,8 +200,30 @@ STATICFILES_DIRS = [
 # JS/CSS is already minified and compressing all of it is slow on the free
 # PythonAnywhere tier.
 
+LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = '/home/'
 LOGOUT_REDIRECT_URL = '/'
+
+# Session lifetime.  SESSION_COOKIE_AGE is the upper bound (OFW); the
+# role-specific idle/absolute limits are enforced by
+# apps.users.middleware_session.SessionTimeoutMiddleware.
+SESSION_COOKIE_AGE = 7 * 24 * 60 * 60
+SESSION_IDLE_TIMEOUT = int(os.environ.get('SESSION_IDLE_TIMEOUT', '1800'))
+SESSION_ABSOLUTE_TIMEOUT = int(
+    os.environ.get('SESSION_ABSOLUTE_TIMEOUT', str(12 * 60 * 60))
+)
+SESSION_IDLE_TIMEOUT_OFW = int(
+    os.environ.get('SESSION_IDLE_TIMEOUT_OFW', '3600')
+)
+SESSION_ABSOLUTE_TIMEOUT_OFW = int(
+    os.environ.get('SESSION_ABSOLUTE_TIMEOUT_OFW', str(7 * 24 * 60 * 60))
+)
+
+# Staff accounts handle bulk OFW data, so 2FA becomes mandatory after a grace
+# period.  Defaults to on in production only, and can be switched off with
+# STAFF_2FA_REQUIRED=0 if an account cannot enroll.
+STAFF_2FA_REQUIRED = _env_bool('STAFF_2FA_REQUIRED', not DEBUG)
+STAFF_2FA_GRACE_DAYS = int(os.environ.get('STAFF_2FA_GRACE_DAYS', '14'))
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
@@ -264,9 +288,10 @@ LOGGING = {
 }
 
 # Concern proof uploads (photos/videos from the OFW portal)
-# DATA_UPLOAD_MAX_MEMORY_SIZE caps the whole request body; without raising it
-# any video larger than the 2.5 MB Django default is rejected with a 400.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024 * 1024  # 512 MB
+# DATA_UPLOAD_MAX_MEMORY_SIZE caps the whole request body.  It is sized for a
+# handful of 25 MB proofs, not the old 512 MB allowance that let one request
+# exhaust the free tier's memory and disk.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 140 * 1024 * 1024  # 140 MB
 # Files above this threshold spill to a temp file on disk instead of RAM.
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
 DATA_UPLOAD_MAX_NUMBER_FILES = 20

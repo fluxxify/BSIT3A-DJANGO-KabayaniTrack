@@ -32,21 +32,36 @@ def generate_totp(secret, timestep=30, now=None):
     return f'{truncated % 1000000:06d}'
 
 
-def verify_totp(secret, code, timestep=30, window=1, now=None):
-    """Return True when ``code`` is a valid TOTP for ``secret``.
+def match_totp_step(secret, code, timestep=30, window=1, now=None):
+    """Return the time step that ``code`` matched, or ``None``.
 
-    ``window`` allows checking adjacent time steps so a clock that is a few
-    seconds off still works.
+    Callers must persist the returned step and reject any step that is less
+    than or equal to the last accepted one.  RFC 6238 section 5.2 requires a
+    verifier to reject a second use of an OTP that has already been accepted
+    for the same time step (replay protection).
     """
     now = now or int(time.time())
     code = str(code).strip()
     if not code.isdigit() or len(code) != 6:
-        return False
+        return None
+    current = now // timestep
     for offset in range(-window, window + 1):
-        step = now // timestep + offset
+        step = current + offset
         if generate_totp(secret, timestep, now=step * timestep) == code:
-            return True
-    return False
+            return step
+    return None
+
+
+def verify_totp(secret, code, timestep=30, window=1, now=None):
+    """Return True when ``code`` is a valid TOTP for ``secret``.
+
+    ``window`` allows checking adjacent time steps so a clock that is a few
+    seconds off still works.  This check does not detect replays; callers that
+    must enforce single use should use :func:`match_totp_step` instead.
+    """
+    return match_totp_step(
+        secret, code, timestep=timestep, window=window, now=now,
+    ) is not None
 
 
 def generate_backup_codes(count=8, length=8):
