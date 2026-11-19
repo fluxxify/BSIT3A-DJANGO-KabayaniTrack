@@ -222,6 +222,15 @@
 
         {% endif %}
 
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'security_settings' %}active{% endif %}" href="{% url 'users:security_settings' %}">
+            <span class="nav-link-icon d-md-none d-lg-inline-block">
+              <i class="nav-icon fas fa-shield-halved"></i>
+            </span>
+            <span class="nav-link-title">Security</span>
+          </a>
+        </li>
+
         {% if user.is_authenticated %}
         <li class="nav-item d-lg-none">
           <form method="post" action="{% url 'logout' %}">

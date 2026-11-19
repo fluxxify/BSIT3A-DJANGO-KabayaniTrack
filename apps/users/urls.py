@@ -7,6 +7,7 @@ app_name = 'users'
 urlpatterns = [
     # Page
     path('', views.user_list_page, name='user_list'),
+    path('security/', views_2fa.security_settings, name='security_settings'),
 
     # Agencies (administrator only)
     path('agencies/', views.agency_list_page, name='agency_list'),

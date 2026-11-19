@@ -840,7 +840,8 @@ class TwoFactorSecurityTests(TestCase):
         self.client.force_login(self.staff)
         self._mark_verified()
         response = self.client.post(
-            reverse('users:twofactor_disable'), {'user_id': self.staff.pk}
+            reverse('users:twofactor_disable'),
+            {'user_id': self.staff.pk, 'password': 'Passw0rd!23'},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -860,7 +861,8 @@ class TwoFactorSecurityTests(TestCase):
         self.client.force_login(self.admin)
         self._mark_verified()
         response = self.client.post(
-            reverse('users:twofactor_disable'), {'user_id': self.staff.pk}
+            reverse('users:twofactor_disable'),
+            {'user_id': self.staff.pk, 'password': 'Passw0rd!23'},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -899,8 +901,45 @@ class TwoFactorSecurityTests(TestCase):
 
     def test_setup_does_not_send_secret_to_a_third_party(self):
         self.client.force_login(self.other)
-        response = self.client.post(reverse('users:twofactor_setup'))
+        response = self.client.post(
+            reverse('users:twofactor_setup'), {'password': 'Passw0rd!23'}
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('chart.googleapis.com', response.content.decode())
         self.assertIn('manual_entry_key', response.json())
+
+    def test_setup_requires_the_current_password(self):
+        self.client.force_login(self.other)
+        response = self.client.post(
+            reverse('users:twofactor_setup'), {'password': 'wrong-password'}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn('manual_entry_key', response.json())
+
+    def test_disable_requires_the_current_password(self):
+        self.client.force_login(self.staff)
+        self._mark_verified()
+        response = self.client.post(
+            reverse('users:twofactor_disable'),
+            {'user_id': self.staff.pk, 'password': 'wrong-password'},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(self.tfa_model.objects.get(user=self.staff).is_enabled)
+
+    def test_security_page_renders_for_staff_and_ofw(self):
+        self.client.force_login(self.staff)
+        self._mark_verified()
+        response = self.client.get(reverse('users:security_settings'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Two-Factor Authentication')
+
+        ofw_user = User.objects.create_user(
+            username='tfa_ofw', password='Passw0rd!23'
+        )
+        self.client.force_login(ofw_user)
+        response = self.client.get(reverse('users:security_settings'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Enable two-factor authentication')

@@ -453,7 +453,8 @@ class ManagementSidebarTests(TestCase):
         self.assertContains(response, reverse('ofw:profile_list'))
         self.assertContains(response, reverse('ofw:concern_list'))
         self.assertContains(response, reverse('ofw:report_list'))
-        self.assertNotContains(response, reverse('users:user_list'))
+        # Match the exact href: /users/security/ also starts with /users/.
+        self.assertNotContains(response, 'href="%s"' % reverse('users:user_list'))
 
     def test_staff_sees_staff_role_label(self):
         self.client.force_login(self.staff)

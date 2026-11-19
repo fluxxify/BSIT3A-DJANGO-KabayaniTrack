@@ -1,6 +1,6 @@
-"""Two-factor authentication views (setup, verify, disable).
+"""Two-factor authentication views (setup, verify, disable, self-service page).
 
-AJAX-only endpoints used by the 2FA setup modal and the login flow.
+The JSON endpoints are used by the security page and the login flow.
 """
 
 import json
@@ -77,15 +77,22 @@ def _audit(request, target, detail):
 
 @login_required
 @require_POST
+@rate_limit('2fa-setup', 5, 300)
 def twofactor_setup(request):
     """Generate a TOTP secret and return it with backup codes.
 
     The secret is shown once (with a QR code URL).  The caller must then call
-    ``twofactor_verify`` with a valid code to activate 2FA.
+    ``twofactor_verify`` with a valid code to activate 2FA.  The current
+    password is required so a hijacked session cannot start enrollment.
     """
     denied = _require_staff_or_self(request, request.user)
     if denied:
         return denied
+
+    if not request.user.check_password(request.POST.get('password', '')):
+        return JsonResponse(
+            {'error': 'Enter your current password to continue.'}, status=400,
+        )
 
     tfa, _ = UserTwoFactor.objects.get_or_create(user=request.user)
     if tfa.is_enabled:
@@ -155,6 +162,11 @@ def twofactor_disable(request):
         return JsonResponse(
             {'error': 'Only administrators can disable 2FA for another account.'},
             status=403,
+        )
+
+    if not request.user.check_password(request.POST.get('password', '')):
+        return JsonResponse(
+            {'error': 'Enter your current password to continue.'}, status=400,
         )
 
     tfa = get_object_or_404(UserTwoFactor, user=target)
@@ -228,6 +240,18 @@ def twofactor_status(request):
             tfa.last_verified_at.isoformat() if tfa and tfa.last_verified_at
             else None
         ),
+    })
+
+
+@login_required
+def security_settings(request):
+    """Self-service security page: enroll or disable 2FA."""
+    tfa = UserTwoFactor.objects.filter(user=request.user).first()
+    return render(request, 'users/security.html', {
+        'page_title': 'Security',
+        'page_pretitle': 'Account',
+        'tfa': tfa,
+        'is_enabled': bool(tfa and tfa.is_enabled),
     })
 
 

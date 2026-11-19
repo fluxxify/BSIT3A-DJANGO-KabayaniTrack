@@ -1,0 +1,256 @@
+{% extends 'theme/base.html' %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Account</div>
+      <h2 class="page-title">Security</h2>
+    </div>
+  </div>
+</div>
+
+<div class="row row-cards">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Two-Factor Authentication</h3>
+        <div class="card-actions">
+          {% if is_enabled %}
+          <span class="badge bg-success">Enabled</span>
+          {% else %}
+          <span class="badge bg-secondary">Not enabled</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="tfaError" class="alert alert-danger d-none" role="alert"></div>
+
+        {% if is_enabled %}
+        <p class="text-muted">
+          Your account is protected by a second factor. You will be asked for a
+          6-digit code from your authenticator app after your password.
+        </p>
+        <button type="button" class="btn btn-outline-danger" id="showDisable">
+          Disable two-factor authentication
+        </button>
+        <form id="disableForm" class="d-none mt-3" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="disablePassword">Current password</label>
+            <input type="password" class="form-control" id="disablePassword"
+                   name="password" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-danger">Confirm disable</button>
+        </form>
+        {% else %}
+        <p class="text-muted">
+          Add a second factor so a stolen password alone cannot open this
+          account. Use any authenticator app (Google Authenticator, Microsoft
+          Authenticator, Authy, 1Password, etc.).
+        </p>
+        {% if user.is_staff or user.is_superuser %}
+        <div class="alert alert-warning">
+          Staff accounts handle sensitive OFW data. Two-factor authentication is
+          strongly recommended for every staff member.
+        </div>
+        {% endif %}
+        <button type="button" class="btn btn-primary" id="showSetup">
+          Enable two-factor authentication
+        </button>
+
+        <form id="setupForm" class="d-none mt-3" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="setupPassword">Current password</label>
+            <input type="password" class="form-control" id="setupPassword"
+                   name="password" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Continue</button>
+        </form>
+
+        <div id="setupResult" class="d-none mt-3">
+          <div class="alert alert-info">
+            Open your authenticator app, choose <strong>Add account</strong>,
+            then enter this key manually. Do not share it with anyone.
+          </div>
+          <label class="form-label" for="secretKey">Setup key</label>
+          <div class="input-group mb-3">
+            <input type="text" class="form-control font-monospace" id="secretKey" readonly>
+            <button type="button" class="btn btn-outline-secondary" id="copySecret">Copy</button>
+          </div>
+
+          <p class="mb-1"><strong>Backup codes</strong></p>
+          <p class="text-muted small">
+            Save these somewhere safe. Each code can be used once if you lose
+            your authenticator. They are shown only now.
+          </p>
+          <pre id="backupCodes" class="bg-dark text-white p-3 rounded" style="white-space: pre-wrap;"></pre>
+
+          <form id="verifyForm" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label" for="verifyCode">Enter the 6-digit code from your app</label>
+              <input type="text" class="form-control" id="verifyCode" name="code"
+                     inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                     autocomplete="one-time-code" required>
+            </div>
+            <button type="submit" class="btn btn-success">Activate</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-body">
+        <h3 class="card-title">If you lose your phone</h3>
+        <p class="text-muted mb-0">
+          Use one of your backup codes. If those are gone too, ask an
+          administrator to reset two-factor authentication for your account
+          after verifying your identity.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  var csrf = '{{ csrf_token }}';
+  var errorBox = document.getElementById('tfaError');
+
+  function showError(message) {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.classList.remove('d-none');
+  }
+
+  function clearError() {
+    if (!errorBox) return;
+    errorBox.textContent = '';
+    errorBox.classList.add('d-none');
+  }
+
+  async function post(url, data) {
+    var response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrf,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+      },
+      body: new URLSearchParams(data).toString()
+    });
+    var payload = {};
+    try { payload = await response.json(); } catch (error) { /* not JSON */ }
+    if (!response.ok) {
+      throw new Error(payload.error || 'Request failed. Please try again.');
+    }
+    return payload;
+  }
+
+  var showSetup = document.getElementById('showSetup');
+  var setupForm = document.getElementById('setupForm');
+  var setupResult = document.getElementById('setupResult');
+  var showDisable = document.getElementById('showDisable');
+  var disableForm = document.getElementById('disableForm');
+
+  if (showSetup && setupForm) {
+    showSetup.addEventListener('click', function () {
+      clearError();
+      showSetup.classList.add('d-none');
+      setupForm.classList.remove('d-none');
+      document.getElementById('setupPassword').focus();
+    });
+  }
+
+  if (showDisable && disableForm) {
+    showDisable.addEventListener('click', function () {
+      clearError();
+      showDisable.classList.add('d-none');
+      disableForm.classList.remove('d-none');
+      document.getElementById('disablePassword').focus();
+    });
+  }
+
+  if (setupForm) {
+    setupForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      clearError();
+      var button = setupForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        var data = await post('{% url "users:twofactor_setup" %}', {
+          password: document.getElementById('setupPassword').value
+        });
+        document.getElementById('secretKey').value =
+          data.manual_entry_key || data.secret_key || '';
+        document.getElementById('backupCodes').textContent =
+          (data.backup_codes || []).join('\n');
+        setupForm.classList.add('d-none');
+        setupResult.classList.remove('d-none');
+        document.getElementById('verifyCode').focus();
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  var verifyForm = document.getElementById('verifyForm');
+  if (verifyForm) {
+    verifyForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      clearError();
+      var button = verifyForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        await post('{% url "users:twofactor_verify" %}', {
+          code: document.getElementById('verifyCode').value
+        });
+        window.location.reload();
+      } catch (error) {
+        showError(error.message);
+        button.disabled = false;
+      }
+    });
+  }
+
+  if (disableForm) {
+    disableForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      clearError();
+      var button = disableForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        await post('{% url "users:twofactor_disable" %}', {
+          password: document.getElementById('disablePassword').value
+        });
+        window.location.reload();
+      } catch (error) {
+        showError(error.message);
+        button.disabled = false;
+      }
+    });
+  }
+
+  var copySecret = document.getElementById('copySecret');
+  if (copySecret) {
+    copySecret.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(
+          document.getElementById('secretKey').value
+        );
+        copySecret.textContent = 'Copied';
+      } catch (error) { /* clipboard unavailable */ }
+    });
+  }
+})();
+</script>
+{% endblock %}
