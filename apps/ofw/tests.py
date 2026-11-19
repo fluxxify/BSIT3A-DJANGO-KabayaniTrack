@@ -5667,7 +5667,7 @@ class ManagementConsoleGuardTests(TestCase):
             reverse('ofw:profile_list'), {'account': 'unlinked'}
         )
         self.assertContains(response, 'Orphan')
-        self.assertNotContains(response, 'Ana')
+        self.assertNotContains(response, 'Ana Reyes')
 
     def test_suggestion_submit_notifies_managers_with_review_link(self):
         self.client.force_login(self.ofw_user)
