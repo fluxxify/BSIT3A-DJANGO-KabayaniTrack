@@ -14,7 +14,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
@@ -94,7 +94,11 @@ def _agency_name(user):
 
 
 def _user_queryset():
-    return User.objects.select_related('agency_staff__agency')
+    return User.objects.select_related('agency_staff__agency').annotate(
+        # One row per account; None means "never enrolled".  The template
+        # uses this to offer a superuser-only 2FA reset button.
+        tfa_enabled=F('two_factor__is_enabled'),
+    )
 
 
 def _filter_users(queryset, params):

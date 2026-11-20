@@ -1020,6 +1020,35 @@ class TwoFactorSecurityTests(TestCase):
         self.assertNotContains(response, 'api.qrserver.com')
         self.assertNotContains(response, 'chart.googleapis.com')
 
+    def test_superuser_sees_reset_2fa_button_only_for_enrolled_accounts(self):
+        # The reset path is the safety net when a staff member loses both the
+        # phone and the backup codes.  It must be visible to superusers only.
+        self.client.force_login(self.admin)
+        self._mark_verified()
+        response = self.client.get(reverse('users:user_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="reset2faModal"')
+        self.assertContains(
+            response, f'data-bs-target="#reset2faModal"', count=1
+        )
+
+    def test_reset_2fa_button_hidden_for_account_without_2fa(self):
+        # A disabled half-enrolled row (and a missing row) has nothing to
+        # reset, so only the one enabled account gets a button.
+        from apps.users.totp import generate_secret
+
+        self.tfa_model.objects.create(
+            user=self.other, secret_key=generate_secret(), is_enabled=False,
+        )
+        self.client.force_login(self.admin)
+        self._mark_verified()
+        response = self.client.get(reverse('users:user_list'))
+
+        self.assertContains(
+            response, 'data-bs-target="#reset2faModal"', count=1
+        )
+
     def test_ofw_who_enables_2fa_must_verify_before_portal(self):
         # Opt-in must actually enforce; otherwise the feature is decorative.
         from apps.users.totp import generate_secret
