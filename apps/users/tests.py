@@ -1008,6 +1008,18 @@ class TwoFactorSecurityTests(TestCase):
         padded = secret + '=' * ((8 - len(secret) % 8) % 8)
         self.assertGreaterEqual(len(base64.b32decode(padded)), 16)
 
+    def test_security_page_offers_qr_scanning(self):
+        # Typing a 32-character setup key is the main reason enrollment is
+        # abandoned.  The page must ship a QR target plus the local library
+        # (never a third-party QR service, which would leak the TOTP seed).
+        self.client.force_login(self.other)
+        response = self.client.get(reverse('users:security_settings'))
+
+        self.assertContains(response, 'id="qrCode"')
+        self.assertContains(response, 'libs/qrcodejs/qrcode.min.js')
+        self.assertNotContains(response, 'api.qrserver.com')
+        self.assertNotContains(response, 'chart.googleapis.com')
+
     def test_ofw_who_enables_2fa_must_verify_before_portal(self):
         # Opt-in must actually enforce; otherwise the feature is decorative.
         from apps.users.totp import generate_secret
