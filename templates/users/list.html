@@ -310,7 +310,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="editUserModalTitle">Edit User</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="modal"></button>
       </div>
       <form id="editUserForm">
         {% csrf_token %}
@@ -389,7 +389,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title text-danger">Delete User</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <div id="deleteUserError" class="alert alert-danger d-none"></div>

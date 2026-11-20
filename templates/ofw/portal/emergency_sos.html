@@ -26,7 +26,7 @@
 <div class="alert alert-danger alert-dismissible fade show py-2 small">
   <i class="fas fa-exclamation-triangle me-1"></i>
   If you are in danger, call {{ emergency_phone|default:"112" }} first. Then use the nearest safe place below.
-  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="alert"></button>
 </div>
 
 <!-- Alert status to OFW -->
@@ -41,7 +41,7 @@
   {% else %}
   An emergency alert is open and management/your agency has been notified.
   {% endif %}
-  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="alert"></button>
 </div>
 
 {% if can_cancel_alert %}
@@ -178,7 +178,8 @@
         <a id="guideCallPlace" class="btn btn-success flex-grow-1 d-none">
           <i class="fas fa-phone me-1"></i>Call safe place
         </a>
-        <a href="#" id="guideOpenMaps" target="_blank" rel="noopener" class="btn btn-primary flex-grow-1">
+        <a href="#" id="guideOpenMaps" target="_blank" rel="noopener"
+           class="btn btn-primary flex-grow-1 d-none">
           <i class="fas fa-map-marker-alt me-1"></i>Directions
         </a>
         <button type="button" class="btn btn-outline-secondary" id="guideStop">
@@ -733,7 +734,13 @@ window.KabayaniGuide = (function () {
     } else {
       callEl.classList.add('d-none');
     }
-    mapsEl.href = target.maps_url || '#';
+    if (target.maps_url) {
+      mapsEl.href = target.maps_url;
+      mapsEl.target = '_blank';
+      mapsEl.classList.remove('d-none');
+    } else {
+      mapsEl.classList.add('d-none');
+    }
 
     var steps = [];
     steps.push('Walk <strong>' + esc(target.distance_text) + '</strong> ' +
@@ -848,6 +855,7 @@ window.KabayaniGuide = (function () {
     nameEl.textContent = 'Locating the nearest safe place…';
     metaEl.textContent = '';
     stepsEl.innerHTML = '';
+    mapsEl.classList.add('d-none');
     target = null;
     loadContext(lat, lng);
     startWatch();

@@ -21,7 +21,7 @@
       Contact the local police station directly, then record that contact here.
       KabayaniTrack does not send reports to police.
     </div>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="alert"></button>
   </div>
 
   {% if reports %}
@@ -101,7 +101,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">Record police contact</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <form method="post" action="{% url 'ofw:police_report_submit' report.pk %}">

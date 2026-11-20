@@ -645,7 +645,7 @@
   var accEl = document.getElementById('liveAccuracy');
   var timeEl = document.getElementById('liveUpdatedAt');
   var ageEl = document.getElementById('liveAge');
-  var sharingStatusEl = document.getElementById('sharingStatus');
+  var sharingStatusEl = document.getElementById('liveTrackingStatus');
   var lastLiveAt = null;
   var liveFitDone = false;
 
@@ -714,9 +714,16 @@
       loadLivePlaces(anchor, approximate);
     }
 
-    if (sharingStatusEl && !approximate) {
-      sharingStatusEl.className = 'alert alert-success py-2';
-      sharingStatusEl.textContent = 'Live location detected · ' + timeEl.textContent;
+    if (sharingStatusEl) {
+      sharingStatusEl.classList.remove('d-none');
+      if (approximate) {
+        sharingStatusEl.className = 'alert alert-info py-2';
+        sharingStatusEl.textContent = 'Approximate location in use · ' +
+          timeEl.textContent + '. Turn on GPS for exact directions.';
+      } else {
+        sharingStatusEl.className = 'alert alert-success py-2';
+        sharingStatusEl.textContent = 'Live location detected · ' + timeEl.textContent;
+      }
     }
   }
 
@@ -748,8 +755,9 @@
     coordsEl.classList.add('d-none');
     errorEl.classList.remove('d-none');
     if (sharingStatusEl) {
+      sharingStatusEl.classList.remove('d-none');
       sharingStatusEl.className = 'alert alert-warning py-2';
-      sharingStatusEl.textContent = 'Location not available: ' + (error && error.message ? error.message : 'Allow location access in your browser.');
+      sharingStatusEl.textContent = 'Location not available yet. Allow location access in your browser.';
     }
     useApproximateLocation();
   }
