@@ -1049,6 +1049,23 @@ class TwoFactorSecurityTests(TestCase):
             response, 'data-bs-target="#reset2faModal"', count=1
         )
 
+    def test_user_list_shows_two_factor_status(self):
+        # One glance should show who still has to enroll.
+        User.objects.create_user(
+            username='tfa_ofw_list', password='Passw0rd!23'
+        )
+        self.client.force_login(self.admin)
+        self._mark_verified()
+        response = self.client.get(reverse('users:user_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<th class="text-center">2FA</th>')
+        self.assertContains(response, '>Enabled<')
+        self.assertContains(response, 'Not enrolled')
+        self.assertContains(
+            response, 'Two-factor authentication is optional for OFW accounts'
+        )
+
     def test_ofw_who_enables_2fa_must_verify_before_portal(self):
         # Opt-in must actually enforce; otherwise the feature is decorative.
         from apps.users.totp import generate_secret
