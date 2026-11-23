@@ -81,7 +81,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'profile_list' or request.resolver_match.url_name == 'profile_detail' %}active{% endif %}" href="{% url 'ofw:profile_list' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-passport text-azure"></i>
+              <i class="nav-icon fas fa-passport text-info"></i>
             </span>
             <span class="nav-link-title">OFW Profiles</span>
           </a>
@@ -100,7 +100,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'ofw_activity' %}active{% endif %}" href="{% url 'ofw:ofw_activity' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-history text-cyan"></i>
+              <i class="nav-icon fas fa-history text-info"></i>
             </span>
             <span class="nav-link-title">OFW Activity Log</span>
           </a>
@@ -116,7 +116,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'police_reports' %}active{% endif %}" href="{% url 'ofw:police_reports' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-shield-halved text-orange"></i>
+              <i class="nav-icon fas fa-shield-halved text-danger"></i>
             </span>
             <span class="nav-link-title">Police Escalation</span>
           </a>
@@ -132,7 +132,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'checkin_list' %}active{% endif %}" href="{% url 'ofw:checkin_list' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-clipboard-check text-teal"></i>
+              <i class="nav-icon fas fa-clipboard-check text-success"></i>
             </span>
             <span class="nav-link-title">Check-ins</span>
           </a>
@@ -140,7 +140,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'concern_list' %}active{% endif %}" href="{% url 'ofw:concern_list' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-circle-exclamation text-pink"></i>
+              <i class="nav-icon fas fa-circle-exclamation text-warning"></i>
             </span>
             <span class="nav-link-title">Reported Concerns</span>
           </a>
@@ -148,7 +148,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'report_list' %}active{% endif %}" href="{% url 'ofw:report_list' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-file-lines text-cyan"></i>
+              <i class="nav-icon fas fa-file-lines text-info"></i>
             </span>
             <span class="nav-link-title">Monitoring Reports</span>
           </a>
@@ -190,7 +190,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'all_activity' %}active{% endif %}" href="{% url 'ofw:all_activity' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-wave-square text-cyan"></i>
+              <i class="nav-icon fas fa-wave-square text-info"></i>
             </span>
             <span class="nav-link-title">All Activity</span>
           </a>
@@ -198,7 +198,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}" href="{% url 'ofw:audit_log' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-clipboard-list text-azure"></i>
+              <i class="nav-icon fas fa-clipboard-list text-info"></i>
             </span>
             <span class="nav-link-title">Audit Log</span>
           </a>
@@ -214,7 +214,7 @@
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}" href="{% url 'users:user_list' %}">
             <span class="nav-link-icon d-md-none d-lg-inline-block">
-              <i class="nav-icon fas fa-users text-teal"></i>
+              <i class="nav-icon fas fa-users text-info"></i>
             </span>
             <span class="nav-link-title">Users</span>
           </a>

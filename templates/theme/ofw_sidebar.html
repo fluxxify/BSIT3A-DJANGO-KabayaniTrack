@@ -31,13 +31,13 @@
         </li>
         <li class="nav-item mb-1">
           <a class="nav-link {% if request.resolver_match.url_name == 'portal' %}active{% endif %}" href="{% url 'ofw:portal' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="fa fa-home"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fa fa-home text-info"></i></span>
             <span class="nav-link-title">Home</span>
           </a>
         </li>
         <li class="nav-item mb-1">
           <a class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'ofw:notifications' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="far fa-bell"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon far fa-bell text-warning"></i></span>
             <span class="nav-link-title">Notifications</span>
             {% if unread_notifications_count %}
             <span class="badge bg-danger ms-auto">{{ unread_notifications_count }}</span>
@@ -52,31 +52,31 @@
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'portal_profile' %}active{% endif %}" href="{% url 'ofw:portal_profile' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-id-card"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-id-card text-info"></i></span>
             <span class="nav-link-title">My Profile</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'security_settings' %}active{% endif %}" href="{% url 'users:security_settings' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-shield-halved"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-shield-halved text-success"></i></span>
             <span class="nav-link-title">Security</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'portal_checkins' %}active{% endif %}" href="{% url 'ofw:portal_checkins' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-clipboard-check"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-clipboard-check text-success"></i></span>
             <span class="nav-link-title">My Check-ins</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'portal_concerns' %}active{% endif %}" href="{% url 'ofw:portal_concerns' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-circle-exclamation"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-circle-exclamation text-warning"></i></span>
             <span class="nav-link-title">My Concerns</span>
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'portal_contacts' %}active{% endif %}" href="{% url 'ofw:portal_contacts' %}">
-            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-address-book"></i></span>
+            <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="nav-icon fas fa-address-book text-info"></i></span>
             <span class="nav-link-title">Emergency Contacts</span>
           </a>
         </li>
