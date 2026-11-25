@@ -1,11 +1,15 @@
 import os
 import shutil
+import sqlite3
 import tempfile
+from io import StringIO
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.core.management import call_command
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -596,3 +600,44 @@ class PasswordResetTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('BrandNewPassw0rd!'))
+
+
+class BackupCommandTests(TransactionTestCase):
+    """A backup must be a complete, readable copy of the live database."""
+
+    def test_backup_is_complete_and_passes_integrity_check(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(username='backup-check', password='x')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            call_command('backup_db', output_dir=tmp, stdout=StringIO())
+            files = sorted(Path(tmp).glob('db.backup-*.sqlite3'))
+            self.assertEqual(len(files), 1)
+
+            connection = sqlite3.connect(files[0])
+            try:
+                integrity = connection.execute('PRAGMA integrity_check').fetchone()[0]
+                copied_users = connection.execute(
+                    'SELECT COUNT(*) FROM auth_user'
+                ).fetchone()[0]
+            finally:
+                connection.close()
+
+        self.assertEqual(integrity, 'ok')
+        self.assertEqual(copied_users, user_model.objects.count())
+        self.assertGreaterEqual(copied_users, 1)
+
+    def test_keep_leaves_ad_hoc_backups_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ad_hoc = Path(tmp) / 'db.backup-2026-11-08.sqlite3'
+            ad_hoc.write_bytes(b'older manual backup')
+            for name in ('db.backup-20260101-000000.sqlite3',
+                         'db.backup-20260102-000000.sqlite3'):
+                (Path(tmp) / name).write_bytes(b'old copy')
+
+            call_command('backup_db', output_dir=tmp, keep=1, stdout=StringIO())
+
+            remaining = sorted(p.name for p in Path(tmp).glob('db.backup-*.sqlite3'))
+            self.assertIn('db.backup-2026-11-08.sqlite3', remaining)
+            mine = [name for name in remaining if name != 'db.backup-2026-11-08.sqlite3']
+            self.assertEqual(len(mine), 1)

@@ -11,6 +11,7 @@ env/
 # Django
 db.sqlite3
 db.sqlite3.bak
+db.backup-*.sqlite3
 *.bak
 *.sql
 seed_*.py
