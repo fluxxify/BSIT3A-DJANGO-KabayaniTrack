@@ -37,4 +37,11 @@ jobs:
         run: coverage run manage.py test
 
       - name: Coverage report
-        run: coverage report
+        run: |
+          coverage report
+          {
+            echo "### Coverage"
+            echo '```'
+            coverage report
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
