@@ -30,7 +30,6 @@ def notifications(request):
 
         # Inactive OFW count shown to management on the dashboard header
         if user.is_superuser or user.is_staff:
-            from django.db.models import Q
             inactive_qs = OFWActivity.objects.filter(
                 is_account_active=False,
                 days_inactive__gte=OFWActivity.INACTIVE_THRESHOLD_DAYS,

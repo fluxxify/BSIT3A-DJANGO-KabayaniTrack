@@ -1030,7 +1030,7 @@ class TwoFactorSecurityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="reset2faModal"')
         self.assertContains(
-            response, f'data-bs-target="#reset2faModal"', count=1
+            response, 'data-bs-target="#reset2faModal"', count=1
         )
 
     def test_reset_2fa_button_hidden_for_account_without_2fa(self):

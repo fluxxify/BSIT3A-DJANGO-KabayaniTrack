@@ -1,0 +1,28 @@
+# Tooling configuration for KabayaniTrack.
+#
+# Runtime dependencies stay in requirements.txt (and dev tools in
+# requirements-dev.txt). This file only collects developer tool settings so
+# there is one place to change them.
+
+[tool.ruff]
+# Django 5.0 supports Python 3.10-3.12; production runs 3.12.
+target-version = "py312"
+line-length = 99
+extend-exclude = [
+    "*/migrations/*",
+    "staticfiles",
+    ".venv",
+]
+
+[tool.ruff.lint]
+# Start with correctness and import hygiene. Stricter rule families (I, UP, B)
+# are intentionally left out until the existing code is migrated, so CI stays
+# green while the rules are rolled out.
+select = ["E", "F", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# Line length is formatting noise on long template strings and help_text.
+"*.py" = ["E501"]
+# Views import the optional AI module near its section to keep the import
+# close to the code that uses it.
+"apps/ofw/views.py" = ["E402"]

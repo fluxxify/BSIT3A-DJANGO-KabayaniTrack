@@ -26,7 +26,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from apps.users.agencies import agency_for_user, has_agency_assignment, is_global_staff
+from apps.users.agencies import agency_for_user, has_agency_assignment
 
 from .models import AuditLog, EmergencyContact, MonitoringReport, OFWProfile
 

@@ -999,7 +999,6 @@ def dashboard_stats(user):
         import logging
         logger = logging.getLogger(__name__)
         logger.exception('dashboard_stats() failed for user %s', getattr(user, 'pk', 'unknown'))
-        month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         empty_list = [{'key': '', 'label': 'No data', 'value': 0}]
         return {
             'welfare_groups': [],
@@ -1628,8 +1627,8 @@ def acknowledge_alert(request, pk):
     notify(
         alert.ofw.user,
         'Your emergency has been acknowledged',
-        f'Your agency acknowledged your emergency alert and is trying to '
-        f'reach you. Keep your phone reachable and stay on the SOS page.',
+        'Your agency acknowledged your emergency alert and is trying to '
+        'reach you. Keep your phone reachable and stay on the SOS page.',
         url=reverse('ofw:portal_emergency_sos'),
         level=Notification.Level.WARNING,
     )
@@ -2509,7 +2508,6 @@ def ofw_location_history(request, pk):
     if not (request.user.is_superuser or request.user.is_staff):
         return JsonResponse({'error': 'Management accounts only.'}, status=403)
 
-    from apps.users.agencies import agency_for_user
 
     profiles = _management_scope(request.user)
     profile = get_object_or_404(profiles, pk=pk)
@@ -3351,7 +3349,7 @@ def all_activity_page(request):
 # Nemotron 3.5 Super AI integration (optional; degrades gracefully)
 # ---------------------------------------------------------------------------
 
-from .ai_integration import categorize_concern, ofw_chatbot, triage_welfare
+from .ai_integration import categorize_concern, ofw_chatbot, triage_welfare  # noqa: E402
 
 
 @login_required(login_url='login')

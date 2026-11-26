@@ -1,0 +1,5 @@
+# Development and CI tooling only. Runtime packages live in requirements.txt.
+-r requirements.txt
+
+coverage==7.6.9
+ruff==0.8.4

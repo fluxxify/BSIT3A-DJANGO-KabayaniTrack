@@ -707,7 +707,6 @@ def agency_detail(request, pk):
 
     welfare_rows = ofws.values('welfare_status').annotate(total=Count('id'))
     welfare_counts = {row['welfare_status']: row['total'] for row in welfare_rows}
-    welfare_labels = dict(WelfareStatus.choices)
     welfare_items = [
         {
             'key': key,

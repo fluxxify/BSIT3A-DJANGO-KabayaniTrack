@@ -25,14 +25,10 @@ from .models import (
     CheckIn,
     Concern,
     ConcernProof,
-    EmergencyAlert,
-    LocationTracker,
     MonitoringReport,
     Notification,
     OFWActivity,
     OFWProfile,
-    PoliceReport,
-    SafeLocation,
     WelfareAssessment,
 )
 
