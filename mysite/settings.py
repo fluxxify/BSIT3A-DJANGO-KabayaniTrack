@@ -219,10 +219,12 @@ SESSION_ABSOLUTE_TIMEOUT_OFW = int(
     os.environ.get('SESSION_ABSOLUTE_TIMEOUT_OFW', str(7 * 24 * 60 * 60))
 )
 
-# Staff accounts handle bulk OFW data, so 2FA becomes mandatory after a grace
-# period.  Defaults to on in production only, and can be switched off with
-# STAFF_2FA_REQUIRED=0 if an account cannot enroll.
-STAFF_2FA_REQUIRED = _env_bool('STAFF_2FA_REQUIRED', not DEBUG)
+# Staff accounts handle bulk OFW data, so two-factor authentication is offered
+# to every account.  It is voluntary by default: there is no deadline and no
+# forced redirect, so an agency user can keep working while they decide.
+# Set STAFF_2FA_REQUIRED=1 to make enrollment mandatory again; the grace
+# settings below only take effect in that case.
+STAFF_2FA_REQUIRED = _env_bool('STAFF_2FA_REQUIRED', False)
 STAFF_2FA_GRACE_DAYS = int(os.environ.get('STAFF_2FA_GRACE_DAYS', '14'))
 # The grace period counts from the later of date_joined and this date, so
 # accounts created before 2FA shipped still get the full grace period.
