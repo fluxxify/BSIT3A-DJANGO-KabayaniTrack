@@ -2945,6 +2945,19 @@ class LocationTrackerPageTests(TestCase):
         self.assertEqual(data['sharing_count'], 1)
         self.assertEqual(data['paused_count'], 1)
 
+    def test_live_endpoint_uses_the_configured_live_window(self):
+        OFWLocationSharing.objects.create(ofw=self.profile, is_enabled=True)
+        LocationTracker.objects.filter(ofw=self.profile).update(
+            recorded_at=timezone.now() - timedelta(minutes=5)
+        )
+
+        data = self.client.get(reverse('ofw:location_tracker_live')).json()
+
+        # Five minutes is past the 180s window, so the marker counts as paused
+        # instead of pretending a closed tab is still live.
+        self.assertEqual(data['live_count'], 0)
+        self.assertEqual(data['paused_count'], 1)
+
 
 class LiveLocationTrackerTemplateTests(TestCase):
     """The OFW tracker follows the account across every portal page."""

@@ -230,6 +230,13 @@ STAFF_2FA_GRACE_DAYS = int(os.environ.get('STAFF_2FA_GRACE_DAYS', '14'))
 # accounts created before 2FA shipped still get the full grace period.
 STAFF_2FA_POLICY_START = os.environ.get('STAFF_2FA_POLICY_START', '2026-11-19')
 
+# How long a location ping stays "live" on the agency map and portal.  A
+# closed tab sends no more pings, so a shorter window clears stale markers
+# sooner instead of showing an OFW as live for several minutes.
+LOCATION_LIVE_WINDOW_SECONDS = int(
+    os.environ.get('LOCATION_LIVE_WINDOW_SECONDS', '180')
+)
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
 

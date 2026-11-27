@@ -5,6 +5,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -2064,7 +2065,7 @@ def location_tracker_page(request):
         age_seconds = max(0, int((now - ping.recorded_at).total_seconds()))
         ping.age_seconds = age_seconds
         ping.age_minutes = age_seconds // 60
-        if age_seconds <= 600:
+        if age_seconds <= settings.LOCATION_LIVE_WINDOW_SECONDS:
             ping.freshness = 'live'
             ping.freshness_label = 'Live now'
         elif age_seconds <= 3600:
@@ -2180,7 +2181,7 @@ def location_tracker_live(request):
             continue
         seen.add(ping.ofw_id)
         age_seconds = max(0, int((now - ping.recorded_at).total_seconds()))
-        if age_seconds <= 600:
+        if age_seconds <= settings.LOCATION_LIVE_WINDOW_SECONDS:
             freshness = 'live'
             freshness_label = 'Live now'
         elif age_seconds <= 3600:
@@ -2522,7 +2523,7 @@ def ofw_location_history(request, pk):
     results = []
     for ping in pings:
         age_seconds = max(0, int((now - ping.recorded_at).total_seconds()))
-        if age_seconds <= 600:
+        if age_seconds <= settings.LOCATION_LIVE_WINDOW_SECONDS:
             freshness = 'live'
             freshness_label = 'Live now'
         elif age_seconds <= 3600:
@@ -2590,7 +2591,7 @@ def emergency_guide(request, pk):
     if latest is not None:
         age_seconds = max(0, int((timezone.now() - latest.recorded_at).total_seconds()))
         age_minutes = age_seconds // 60
-        is_live = age_seconds <= 600
+        is_live = age_seconds <= settings.LOCATION_LIVE_WINDOW_SECONDS
         if is_live:
             freshness = 'live'
             age_label = 'Live now'
