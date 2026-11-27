@@ -315,7 +315,7 @@
   var historyLines = {};
   var historyPoints = {};
   var hasFit = false;
-  var POLL_MS = 5000;
+  var POLL_MS = 15000;  // 15s keeps the map useful without burning CPU quota.
 
   // Every active safe place is drawn once. The map zooms to the ones near the
   // OFWs (or near the viewer after pressing "My location").
@@ -556,6 +556,9 @@
   window.loadHistory = loadHistory;
 
   function loadLive() {
+    // The browser already throttles background tabs, but skipping the request
+    // entirely keeps idle dashboards from spending the free plan's CPU quota.
+    if (document.hidden) { return; }
     fetch('{% url "ofw:location_tracker_live" %}{% if emergency_only %}?emergency=1{% endif %}', {
       headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     })
@@ -700,6 +703,15 @@
   loadLive();
   window.setInterval(loadLive, POLL_MS);
   window.setInterval(updateAgeLabel, 1000);
+
+  // Coming back to the tab should refresh at once instead of waiting up to a
+  // full polling interval for the next request.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      loadLive();
+      updateAgeLabel();
+    }
+  });
 
 })();
 </script>

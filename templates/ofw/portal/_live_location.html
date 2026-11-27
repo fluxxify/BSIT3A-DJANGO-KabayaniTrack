@@ -27,7 +27,7 @@ map.
   var MAX_QUEUE = 60;
   var MIN_MOVE_METRES = 30;
   var MIN_SEND_GAP_MS = 20000;
-  var HEARTBEAT_MS = 15000;
+  var HEARTBEAT_MS = 30000;  // Backup ping; watchPosition already reports movement.
   var FLUSH_MS = 30000;
 
   var statusEl = document.getElementById('liveTrackingStatus');
