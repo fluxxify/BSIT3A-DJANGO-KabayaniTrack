@@ -1,6 +1,5 @@
 # KABAYANITRACK: A WEB-BASED MONITORING SYSTEM FOR OVERSEAS FILIPINO WORKERS (OFWs)
 
-In Partial Fulfillment of the requirements of the Degree Bachelor of Science in Information Technology
 
 The Errors
 
@@ -10,7 +9,6 @@ John Paul B. Canoy
 
 Xymer John A. Adino
 
-October 2026
 
 ## THE PROBLEM AND ITS BACKGROUND
 
