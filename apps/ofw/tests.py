@@ -3557,6 +3557,9 @@ class OFWConnectedSafetyPagesTests(TestCase):
         # Leaflet must be self-hosted so CSP does not block it in production.
         self.assertContains(response, 'libs/leaflet/leaflet.js')
         self.assertNotContains(response, 'unpkg.com')
+        # The confirmed send time updates from the tracker event without a reload.
+        self.assertContains(response, 'id="lastPingSentAt"')
+        self.assertContains(response, 'kabayani:ping-sent')
 
     def test_live_location_page_updates_nearest_cards_from_gps(self):
         """The main nearest list must be rebuilt from the live GPS position."""

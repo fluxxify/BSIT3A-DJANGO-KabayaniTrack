@@ -166,13 +166,11 @@
     <div class="card-body">
       <h3 class="card-title"><i class="fas fa-earth-asia text-info me-2"></i>Worldwide GPS sharing</h3>
       <p class="text-muted">Your device's GPS coordinates work across countries and cities. Your agency sees your latest shared position and when it was recorded. It does not depend on your saved deployment country or city.</p>
-      {% if latest_ping %}
-      <p class="small mb-3">Last location sent: <strong>{{ latest_ping.recorded_at|date:"F j, Y, g:i A" }}</strong>
+      <p class="small mb-3">
+        Last location sent:
+        <strong id="lastPingSentAt">{% if latest_ping %}{{ latest_ping.recorded_at|date:"F j, Y, g:i A" }}{% else %}Not yet{% endif %}</strong>
         {% if latest_ping.is_emergency %}<span class="badge bg-danger-lt text-danger ms-1">Emergency ping</span>{% endif %}
       </p>
-      {% else %}
-      <p class="small text-muted mb-3">No location has been shared from this account yet.</p>
-      {% endif %}
 
       {% if sharing.is_enabled %}
       <div id="liveTrackingStatus" class="alert alert-secondary py-2" role="status">Connecting to your device location…</div>
@@ -646,8 +644,25 @@
   var timeEl = document.getElementById('liveUpdatedAt');
   var ageEl = document.getElementById('liveAge');
   var sharingStatusEl = document.getElementById('liveTrackingStatus');
+  var lastSentAtEl = document.getElementById('lastPingSentAt');
   var lastLiveAt = null;
   var liveFitDone = false;
+
+  // The shared tracker owns the banner while sharing is on. It reports the
+  // confirmed send time, which is more useful than the optimistic GPS read.
+  function trackerOwnsStatus() {
+    return !!window.__kabayaniLiveLocation;
+  }
+
+  window.addEventListener('kabayani:ping-sent', function (event) {
+    if (!lastSentAtEl) { return; }
+    var detail = event.detail || {};
+    var sentAt = detail.at ? new Date(detail.at) : new Date();
+    lastSentAtEl.textContent = sentAt.toLocaleString([], {
+      month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  });
 
   function updateLiveAge() {
     if (!ageEl || !lastLiveAt) { return; }
@@ -714,7 +729,7 @@
       loadLivePlaces(anchor, approximate);
     }
 
-    if (sharingStatusEl) {
+    if (sharingStatusEl && !trackerOwnsStatus()) {
       sharingStatusEl.classList.remove('d-none');
       if (approximate) {
         sharingStatusEl.className = 'alert alert-info py-2';
@@ -754,7 +769,7 @@
     infoEl.classList.add('d-none');
     coordsEl.classList.add('d-none');
     errorEl.classList.remove('d-none');
-    if (sharingStatusEl) {
+    if (sharingStatusEl && !trackerOwnsStatus()) {
       sharingStatusEl.classList.remove('d-none');
       sharingStatusEl.className = 'alert alert-warning py-2';
       sharingStatusEl.textContent = 'Location not available yet. Allow location access in your browser.';

@@ -121,6 +121,13 @@ map.
       }
       lastSent = { lat: item.lat, lng: item.lng, at: Date.now() };
       setStatus('Tracking active · last update ' + stamp(), 'success');
+      // Let the location page update its "Last location sent" line without a
+      // reload. Other pages simply have no listener.
+      try {
+        window.dispatchEvent(new CustomEvent('kabayani:ping-sent', {
+          detail: { at: lastSent.at, lat: item.lat, lng: item.lng }
+        }));
+      } catch (error) { /* older browsers keep the status text only */ }
       return true;
     }).catch(function (error) {
       if (queueOnFailure !== false) { enqueue(item); }
