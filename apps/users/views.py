@@ -6,6 +6,7 @@ only protection.
 """
 
 import json
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -21,6 +22,8 @@ from django.views.decorators.http import require_POST
 
 from .forms import AgencyForm
 from .models import Agency, AgencyStaff
+
+logger = logging.getLogger(__name__)
 
 USER_ROLE_CHOICES = (
     ('admin', 'Administrator'),
@@ -72,8 +75,11 @@ def _write_audit(request, action, model_name, *, object_id='', object_repr='',
             ),
         )
     except Exception:
-        # Auditing must never break the action the user requested.
-        pass
+        # Auditing must never break the action the user requested, but a
+        # failure still has to leave a trace somewhere.
+        logger.exception(
+            'Could not record %s audit entry for %s', action, model_name,
+        )
 
 
 def _role_for_user(user):

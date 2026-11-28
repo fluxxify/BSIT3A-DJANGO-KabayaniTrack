@@ -4134,6 +4134,71 @@ class RateLimitTests(SimpleTestCase):
         self.assertEqual(view(self._request(pk=2)).status_code, 200)
 
 
+class AIEndpointAccessTests(TestCase):
+    """AI helpers are staff tools and are rate limited per account."""
+
+    def setUp(self):
+        cache.clear()
+        self.staff = User.objects.create_user(
+            username='ai_staff', password='Passw0rd!23', is_staff=True,
+        )
+        self.ofw_user = User.objects.create_user(
+            username='ai_ofw', password='Passw0rd!23',
+        )
+        OFWProfile.objects.create(
+            user=self.ofw_user, first_name='Ana', last_name='Reyes',
+            country='Qatar',
+        )
+
+    def test_ofw_cannot_categorize_concerns(self):
+        self.client.force_login(self.ofw_user)
+        response = self.client.post(
+            reverse('ofw:concern_categorize_ajax'),
+            {'description': 'Unpaid salary for three months'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_ofw_cannot_triage_welfare(self):
+        self.client.force_login(self.ofw_user)
+        response = self.client.post(
+            reverse('ofw:welfare_triage_ajax'),
+            {'notes': 'No contact for a week', 'current_status': 'active'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_categorize_is_rate_limited(self):
+        self.client.force_login(self.staff)
+        url = reverse('ofw:concern_categorize_ajax')
+        payload = {'description': 'Unpaid salary for three months'}
+        with mock.patch(
+            'apps.ofw.views.categorize_concern',
+            return_value={
+                'ok': True, 'category': 'salary', 'severity': 'medium',
+                'reasoning': 'Suggested by AI.',
+            },
+        ):
+            for _ in range(20):
+                response = self.client.post(url, payload)
+                self.assertEqual(response.status_code, 200)
+            response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response['Retry-After'], '60')
+
+    def test_chatbot_is_rate_limited(self):
+        self.client.force_login(self.ofw_user)
+        url = reverse('ofw:portal_chatbot_ajax')
+        payload = {'question': 'How do I contact my agency?'}
+        with mock.patch(
+            'apps.ofw.views.ofw_chatbot',
+            return_value={'ok': True, 'answer': 'Contact your agency.'},
+        ):
+            for _ in range(10):
+                response = self.client.post(url, payload)
+                self.assertEqual(response.status_code, 200)
+            response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 429)
+
+
 class AdminDashboardOverviewTests(TestCase):
     """The dashboard shows an administrator-only agency comparison."""
 

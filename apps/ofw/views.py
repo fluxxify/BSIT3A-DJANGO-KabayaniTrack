@@ -3355,6 +3355,7 @@ from .ai_integration import categorize_concern, ofw_chatbot, triage_welfare  # n
 
 @login_required(login_url='login')
 @require_POST
+@rate_limit('ai-categorize', 20, 60)
 def concern_categorize_ajax(request):
     """Auto-categorize a concern description via Nemotron 3.5 Super.
 
@@ -3363,6 +3364,9 @@ def concern_categorize_ajax(request):
     saving.  Returns 400 (not 500) when AI is unavailable so the UI can fall
     back to manual entry.
     """
+    if not (request.user.is_superuser or request.user.is_staff):
+        return JsonResponse({'error': 'Management accounts only.'}, status=403)
+
     description = (request.POST.get('description') or '').strip()
     result = categorize_concern(description)
     status = 200 if result.get('ok') else 400
@@ -3371,12 +3375,16 @@ def concern_categorize_ajax(request):
 
 @login_required(login_url='login')
 @require_POST
+@rate_limit('ai-triage', 20, 60)
 def welfare_triage_ajax(request):
     """Suggest a welfare status from check-in / assessment notes.
 
     Returns ``{'ok': True, 'status': ..., 'reasoning': ...}`` or
     ``{'ok': False, 'error': ...}``.
     """
+    if not (request.user.is_superuser or request.user.is_staff):
+        return JsonResponse({'error': 'Management accounts only.'}, status=403)
+
     notes = (request.POST.get('notes') or '').strip()
     current_status = (request.POST.get('current_status') or '').strip()
     condition = (request.POST.get('condition') or '').strip() or None
@@ -3391,6 +3399,7 @@ def welfare_triage_ajax(request):
 
 @login_required(login_url='login')
 @require_POST
+@rate_limit('ai-chatbot', 10, 60)
 def portal_chatbot_ajax(request):
     """OFW portal chatbot: answers questions about the case, hotlines, portal.
 
