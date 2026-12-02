@@ -108,6 +108,27 @@ html {
   letter-spacing: -0.02em;
 }
 
+/* Every page header sits on the same rhythm.  Pages used to end the header
+   with a bare <br>, so the gap below the title depended on what followed it
+   (a tab bar, an alert, a card) and no two screens lined up.  The spacing now
+   belongs to the header itself, which also lets the mobile rule below shrink
+   it in one place. */
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+/* Seven pages nest a second .container-xl inside the header.  That doubled the
+   gutter, so their titles started further right than their own content.  Flatten
+   the inner one instead of rewriting the markup. */
+.page-header > .container-xl {
+  width: auto;
+  max-width: none;
+  margin-right: 0;
+  margin-left: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
 .btn {
   border-radius: var(--tblr-border-radius);
   font-weight: 600;
