@@ -45,7 +45,7 @@
         </thead>
         <tbody>
           {% for alert in alerts %}
-          <tr>
+          <tr data-alert-created="{{ alert.created_at|date:'c' }}">
             <td>
               <a href="{% url 'ofw:profile_detail' alert.ofw.pk %}" class="text-decoration-none fw-medium">
                 {{ alert.ofw.full_name }}
@@ -93,7 +93,7 @@
 
   <div class="d-md-none">
     {% for alert in alerts %}
-    <div class="card mb-2">
+    <div class="card mb-2" data-alert-created="{{ alert.created_at|date:'c' }}">
       <div class="card-body py-2">
         <div class="d-flex justify-content-between align-items-start gap-2">
           <div class="min-w-0">

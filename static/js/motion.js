@@ -9,6 +9,8 @@
   'use strict';
 
   var FLASH_KEY = 'kt:flash-row';
+  var ALERT_KEY = 'kt:alerts-seen';
+  var ALERT_LIMIT = 3;
   var reduceMotion = Boolean(
     window.matchMedia
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -85,6 +87,50 @@
     if (node) node.classList.add('dh-row-saved');
   }
 
+  /* Alerts that arrived since this tab last opened the page slide in once.
+   * The baseline lives in sessionStorage, so a fresh tab stays quiet and a
+   * reload does not replay the cue.  Capped at ALERT_LIMIT to avoid a wave. */
+  function initAlertArrivals() {
+    var nodes = document.querySelectorAll('[data-alert-created]');
+    if (!nodes.length) return;
+
+    var seen;
+    try {
+      seen = window.sessionStorage.getItem(ALERT_KEY);
+    } catch (error) {
+      return; /* Private mode: no baseline, so no cue. */
+    }
+
+    var seenAt = seen ? Date.parse(seen) : NaN;
+    var newest = null;
+    var arrivals = [];
+
+    Array.prototype.forEach.call(nodes, function (node) {
+      var stamp = Date.parse(node.getAttribute('data-alert-created'));
+      if (isNaN(stamp)) return;
+      if (newest === null || stamp > newest) newest = stamp;
+      if (!isNaN(seenAt) && stamp > seenAt) arrivals.push(node);
+    });
+
+    if (!isNaN(seenAt)) {
+      arrivals
+        .sort(function (a, b) {
+          return Date.parse(b.getAttribute('data-alert-created'))
+            - Date.parse(a.getAttribute('data-alert-created'));
+        })
+        .slice(0, ALERT_LIMIT)
+        .forEach(function (node) { node.classList.add('dh-alert-new'); });
+    }
+
+    try {
+      if (newest !== null) {
+        window.sessionStorage.setItem(ALERT_KEY, new Date(newest).toISOString());
+      }
+    } catch (error) {
+      /* Ignore: the cue is optional. */
+    }
+  }
+
   function loadingBar() {
     return document.getElementById('dhLoadingBar');
   }
@@ -111,6 +157,7 @@
   function init() {
     initCounts();
     flashSavedRow();
+    initAlertArrivals();
   }
 
   if (document.readyState === 'loading') {
