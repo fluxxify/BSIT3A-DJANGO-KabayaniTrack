@@ -803,6 +803,9 @@ class TwoFactorSecurityTests(TestCase):
         from apps.users.models import UserTwoFactor
         from apps.users.totp import generate_secret
 
+        # The rate-limit test below fills the login-verification bucket for the
+        # staff account; without a reset the next test inherits the 429.
+        cache.clear()
         self.tfa_model = UserTwoFactor
         self.admin = User.objects.create_superuser(
             username='tfa_admin', email='tfa_admin@example.com',
