@@ -26,8 +26,9 @@
     {% block extra_css %}{% endblock %}
   </head>
 
-  <body>
+  <body class="{% if request.user.is_staff or request.user.is_superuser %}dh-admin{% endif %}">
     <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div class="dh-loading-bar" id="dhLoadingBar" hidden aria-hidden="true"></div>
     <div class="page">
 
         {% if request.user.is_authenticated %}
@@ -92,6 +93,7 @@
       window.bootstrap = window.bootstrap || (window.tabler && window.tabler.bootstrap);
     </script>
     <script src="{% static 'js/flash-messages.js' %}" defer></script>
+    <script src="{% static 'js/motion.js' %}" defer></script>
     {% include "ofw/portal/_live_location.html" %}
     {% block extra_js %}{% endblock %}
 

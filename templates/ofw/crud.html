@@ -564,6 +564,7 @@
     e.preventDefault();
     clearFormError();
     submitBtn.disabled = true;
+    if (window.dhLoading) window.dhLoading.show();
 
     fetch(SAVE_URL, {
       method: 'POST',
@@ -575,15 +576,23 @@
         if (!resp.ok) throw new Error(data.error || 'Something went wrong.');
         return data;
       })
-      .then(() => window.location.reload())
+      .then((data) => {
+        // Let the table flash the saved row after the reload.
+        if (window.dhFlashRow) window.dhFlashRow(data.id);
+        window.location.reload();
+      })
       .catch((err) => showFormError(err.message))
-      .finally(() => { submitBtn.disabled = false; });
+      .finally(() => {
+        submitBtn.disabled = false;
+        if (window.dhLoading) window.dhLoading.hide();
+      });
   });
 
   document.getElementById('confirmDeleteCrudBtn').addEventListener('click', function () {
     if (!currentId) return;
     const btn = this;
     btn.disabled = true;
+    if (window.dhLoading) window.dhLoading.show();
 
     fetch(DELETE_URL_BASE + currentId + '/', {
       method: 'POST',
@@ -599,7 +608,10 @@
         alertBox.textContent = err.message;
         alertBox.classList.remove('d-none');
       })
-      .finally(() => { btn.disabled = false; });
+      .finally(() => {
+        btn.disabled = false;
+        if (window.dhLoading) window.dhLoading.hide();
+      });
   });
 
   if (deleteAllBtn && deleteAllModalEl && confirmDeleteAllBtn) {
@@ -613,6 +625,7 @@
     confirmDeleteAllBtn.addEventListener('click', function () {
       confirmDeleteAllBtn.disabled = true;
       confirmDeleteAllBtn.textContent = 'Deleting...';
+      if (window.dhLoading) window.dhLoading.show();
       fetch(DELETE_ALL_URL, {
         method: 'POST',
         headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value},
@@ -630,6 +643,9 @@
           alertBox.textContent = err.message;
           alertBox.classList.remove('d-none');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        })
+        .finally(function () {
+          if (window.dhLoading) window.dhLoading.hide();
         });
     });
   }

@@ -46,7 +46,7 @@
             <div class="subheader">Registered OFWs</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2">{{ stats.kpi.ofw_total }}</div>
+            <div class="h1 mb-0 me-2" data-count="{{ stats.kpi.ofw_total }}">{{ stats.kpi.ofw_total }}</div>
             <i class="fas fa-users text-muted"></i>
           </div>
         </div>
@@ -64,7 +64,7 @@
             <div class="subheader">Needs Attention</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2 text-danger">{{ stats.kpi.ofw_at_risk }}</div>
+            <div class="h1 mb-0 me-2 text-danger" data-count="{{ stats.kpi.ofw_at_risk }}">{{ stats.kpi.ofw_at_risk }}</div>
             <i class="fas fa-triangle-exclamation text-muted"></i>
           </div>
         </div>
@@ -82,7 +82,7 @@
             <div class="subheader">No Login for 3+ Days</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2 text-warning">{{ stats.kpi.inactive_ofws }}</div>
+            <div class="h1 mb-0 me-2 text-warning" data-count="{{ stats.kpi.inactive_ofws }}">{{ stats.kpi.inactive_ofws }}</div>
             <i class="fas fa-clock text-muted"></i>
           </div>
           <div class="small text-muted mt-2">
@@ -105,7 +105,7 @@
             <div class="subheader">Open Emergency Alerts</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2 text-danger">{{ stats.kpi.open_emergency_alerts }}</div>
+            <div class="h1 mb-0 me-2 text-danger" data-count="{{ stats.kpi.open_emergency_alerts }}">{{ stats.kpi.open_emergency_alerts }}</div>
             <i class="fas fa-bell text-muted"></i>
           </div>
         </div>
@@ -123,7 +123,7 @@
             <div class="subheader">Check-ins This Month</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2">{{ stats.kpi.checkins_month }}</div>
+            <div class="h1 mb-0 me-2" data-count="{{ stats.kpi.checkins_month }}">{{ stats.kpi.checkins_month }}</div>
             <i class="fas fa-clipboard-check text-muted"></i>
           </div>
         </div>
@@ -141,7 +141,7 @@
             <div class="subheader">Open Concerns</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2 text-warning">{{ stats.kpi.open_concerns }}</div>
+            <div class="h1 mb-0 me-2 text-warning" data-count="{{ stats.kpi.open_concerns }}">{{ stats.kpi.open_concerns }}</div>
             <i class="fas fa-circle-exclamation text-muted"></i>
           </div>
         </div>
@@ -159,7 +159,7 @@
             <div class="subheader">Monitoring Reports</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2">{{ stats.kpi.reports_total }}</div>
+            <div class="h1 mb-0 me-2" data-count="{{ stats.kpi.reports_total }}">{{ stats.kpi.reports_total }}</div>
             <i class="fas fa-file-lines text-muted"></i>
           </div>
         </div>
@@ -177,7 +177,7 @@
             <div class="subheader">Emergency Contacts</div>
           </div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2">{{ stats.kpi.contacts_total }}</div>
+            <div class="h1 mb-0 me-2" data-count="{{ stats.kpi.contacts_total }}">{{ stats.kpi.contacts_total }}</div>
             <i class="fas fa-address-book text-muted"></i>
           </div>
         </div>
@@ -231,7 +231,7 @@
         <div class="card-body">
           <div class="subheader">Registered agencies</div>
           <div class="d-flex align-items-baseline">
-            <div class="h1 mb-0 me-2">{{ stats.admin_overview.agencies_total }}</div>
+            <div class="h1 mb-0 me-2" data-count="{{ stats.admin_overview.agencies_total }}">{{ stats.admin_overview.agencies_total }}</div>
             <span class="text-muted small">{{ stats.admin_overview.agencies_active }} active</span>
           </div>
         </div>
@@ -246,7 +246,7 @@
       <div class="card card-sm">
         <div class="card-body">
           <div class="subheader">Agency users</div>
-          <div class="h1 mb-0">{{ stats.admin_overview.agency_users_total }}</div>
+          <div class="h1 mb-0" data-count="{{ stats.admin_overview.agency_users_total }}">{{ stats.admin_overview.agency_users_total }}</div>
           {% if stats.admin_overview.unassigned_staff_total %}
           <div class="small text-warning mt-2">
             {{ stats.admin_overview.unassigned_staff_total }} unassigned staff
@@ -264,7 +264,7 @@
       <div class="card card-sm">
         <div class="card-body">
           <div class="subheader">Resolved concerns</div>
-          <div class="h1 mb-0 text-success">{{ stats.admin_overview.resolved_concerns_total }}</div>
+          <div class="h1 mb-0 text-success" data-count="{{ stats.admin_overview.resolved_concerns_total }}">{{ stats.admin_overview.resolved_concerns_total }}</div>
         </div>
         <div class="card-footer">
           <a href="{% url 'ofw:concern_list' %}?status=resolved,closed" class="text-decoration-none">
@@ -277,7 +277,7 @@
       <div class="card card-sm">
         <div class="card-body">
           <div class="subheader">Unassigned staff</div>
-          <div class="h1 mb-0 {% if stats.admin_overview.unassigned_staff_total %}text-warning{% endif %}">
+          <div class="h1 mb-0 {% if stats.admin_overview.unassigned_staff_total %}text-warning{% endif %}" data-count="{{ stats.admin_overview.unassigned_staff_total }}">
             {{ stats.admin_overview.unassigned_staff_total }}
           </div>
           <div class="small text-muted mt-2">Can see every agency's records</div>
@@ -616,6 +616,11 @@
       return;
     }
 
+    var reduceMotion = Boolean(
+      window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
     var welfare = readChartData('welfare-chart-data');
     var concerns = readChartData('concern-chart-data');
     var trend = readChartData('trend-chart-data');
@@ -641,7 +646,7 @@
     var welfareEl = document.getElementById('welfareChart');
     if (welfareEl) {
       new ApexCharts(welfareEl, {
-        chart: { type: 'donut', height: 260, animations: { enabled: false }, fontFamily: 'inherit' },
+        chart: { type: 'donut', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, fontFamily: 'inherit' },
         series: welfare.map(function (item) { return item.value; }),
         labels: welfare.map(function (item) { return item.label; }),
         colors: welfare.map(function (item) { return welfareColors[item.key] || '#6c7a91'; }),
@@ -658,7 +663,7 @@
     var concernEl = document.getElementById('concernChart');
     if (concernEl) {
       new ApexCharts(concernEl, {
-        chart: { type: 'bar', height: 260, animations: { enabled: false }, toolbar: { show: false }, fontFamily: 'inherit' },
+        chart: { type: 'bar', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, toolbar: { show: false }, fontFamily: 'inherit' },
         series: [{ name: 'Concerns', data: concerns.map(function (item) { return item.value; }) }],
         xaxis: { categories: concerns.map(function (item) { return item.label; }) },
         plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '55%' } },
@@ -675,7 +680,7 @@
     var trendEl = document.getElementById('checkinTrendChart');
     if (trendEl) {
       new ApexCharts(trendEl, {
-        chart: { type: 'area', height: 260, animations: { enabled: false }, toolbar: { show: false }, fontFamily: 'inherit' },
+        chart: { type: 'area', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, toolbar: { show: false }, fontFamily: 'inherit' },
         series: [{ name: 'Check-ins', data: trend.map(function (item) { return item.value; }) }],
         xaxis: { categories: trend.map(function (item) { return monthLabel(item.label); }) },
         colors: ['#206bc4'],
