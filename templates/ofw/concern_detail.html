@@ -287,6 +287,10 @@
         badge.textContent = data.status_display;
         badge.className = 'badge status-badge ms-1 ' +
           (data.status_class || 'bg-secondary-lt text-secondary');
+        // Replay the one-shot pop: reset it, flush layout, add it back.
+        badge.classList.remove('dh-status-changed');
+        void badge.offsetWidth;
+        badge.classList.add('dh-status-changed');
       }
       setNote('Saved');
       resetTimer = window.setTimeout(function () { setNote('Status'); }, 1500);

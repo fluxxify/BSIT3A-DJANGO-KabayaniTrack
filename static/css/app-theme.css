@@ -1666,6 +1666,30 @@ button:focus-visible,
   }
 }
 
+/* A row settling into a freshly loaded list; no scale, so text stays crisp. */
+@keyframes dh-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dh-status-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @keyframes dh-row-flash {
   0% {
     background-color: rgba(var(--tblr-success-rgb), 0.18);
@@ -1778,9 +1802,73 @@ button:focus-visible,
     animation-delay: 0.495s;
   }
 
-  /* Switching a tab in the console replays a short fade-up. */
+  /* Switch a tab in the console: a short fade-up. */
   body.dh-admin .tab-pane.active {
     animation: dh-fade-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  /* Server-rendered list pages (filters, pagination) settle in.  Only the
+     first screenful is animated and the stagger is 25ms, so a long page never
+     waits on the effect. */
+  body.dh-admin #crudTableBody > tr:nth-child(-n+10),
+  body.dh-admin #crudCards > .card:nth-child(-n+10) {
+    animation: dh-row-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(2),
+  body.dh-admin #crudCards > .card:nth-child(2) {
+    animation-delay: 0.025s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(3),
+  body.dh-admin #crudCards > .card:nth-child(3) {
+    animation-delay: 0.05s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(4),
+  body.dh-admin #crudCards > .card:nth-child(4) {
+    animation-delay: 0.075s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(5),
+  body.dh-admin #crudCards > .card:nth-child(5) {
+    animation-delay: 0.1s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(6),
+  body.dh-admin #crudCards > .card:nth-child(6) {
+    animation-delay: 0.125s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(7),
+  body.dh-admin #crudCards > .card:nth-child(7) {
+    animation-delay: 0.15s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(8),
+  body.dh-admin #crudCards > .card:nth-child(8) {
+    animation-delay: 0.175s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(9),
+  body.dh-admin #crudCards > .card:nth-child(9) {
+    animation-delay: 0.2s;
+  }
+
+  body.dh-admin #crudTableBody > tr:nth-child(10),
+  body.dh-admin #crudCards > .card:nth-child(10) {
+    animation-delay: 0.225s;
+  }
+
+  /* A status badge changes colour, then pops once, when the server confirms. */
+  body.dh-admin .status-badge {
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  body.dh-admin .status-badge.dh-status-changed {
+    animation: dh-status-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1) 1;
   }
 
   /* Only the rows motion.js marked as new get this; capped at three. */
