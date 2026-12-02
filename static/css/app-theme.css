@@ -1678,6 +1678,18 @@ button:focus-visible,
   }
 }
 
+/* A fresh audit entry gets one accent sweep on its first cell, then rests. */
+@keyframes dh-log-accent {
+  0% {
+    background-color: rgba(var(--tblr-primary-rgb), 0.1);
+    box-shadow: inset 3px 0 0 0 rgba(var(--tblr-primary-rgb), 0.9);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 3px 0 0 0 rgba(var(--tblr-primary-rgb), 0);
+  }
+}
+
 @keyframes dh-status-pop {
   0% {
     transform: scale(1);
@@ -1869,6 +1881,11 @@ button:focus-visible,
 
   body.dh-admin .status-badge.dh-status-changed {
     animation: dh-status-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1) 1;
+  }
+
+  /* Audit entries recorded since the admin last opened the log. */
+  body.dh-admin tr.dh-log-new > td:first-child {
+    animation: dh-log-accent 2s ease-out 1;
   }
 
   /* Only the rows motion.js marked as new get this; capped at three. */

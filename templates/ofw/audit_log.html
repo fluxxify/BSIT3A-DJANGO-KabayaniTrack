@@ -67,7 +67,7 @@
         </thead>
         <tbody>
           {% for log in page_obj.object_list %}
-          <tr>
+          <tr data-log-created="{{ log.created_at|date:'c' }}">
             <td class="text-muted text-nowrap">
               <time datetime="{{ log.created_at|date:'c' }}">{{ log.created_at|date:"M d, Y H:i" }}</time>
             </td>

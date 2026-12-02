@@ -11,6 +11,8 @@
   var FLASH_KEY = 'kt:flash-row';
   var ALERT_KEY = 'kt:alerts-seen';
   var ALERT_LIMIT = 3;
+  var AUDIT_KEY = 'kt:audit-seen';
+  var AUDIT_LIMIT = 5;
   var reduceMotion = Boolean(
     window.matchMedia
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -87,48 +89,71 @@
     if (node) node.classList.add('dh-row-saved');
   }
 
-  /* Alerts that arrived since this tab last opened the page slide in once.
-   * The baseline lives in sessionStorage, so a fresh tab stays quiet and a
-   * reload does not replay the cue.  Capped at ALERT_LIMIT to avoid a wave. */
-  function initAlertArrivals() {
-    var nodes = document.querySelectorAll('[data-alert-created]');
+  /* Flag the newest entries that appeared since this tab last opened the
+   * list.  The baseline lives in sessionStorage, so a fresh tab stays quiet
+   * and a reload does not replay the cue.  It only ever moves forward, so
+   * switching filters cannot make already-seen rows look new again. */
+  function markNewSince(options) {
+    var nodes = document.querySelectorAll(options.selector);
     if (!nodes.length) return;
 
-    var seen;
+    var stored;
     try {
-      seen = window.sessionStorage.getItem(ALERT_KEY);
+      stored = window.sessionStorage.getItem(options.key);
     } catch (error) {
       return; /* Private mode: no baseline, so no cue. */
     }
 
-    var seenAt = seen ? Date.parse(seen) : NaN;
+    var storedAt = stored ? Date.parse(stored) : NaN;
     var newest = null;
     var arrivals = [];
 
     Array.prototype.forEach.call(nodes, function (node) {
-      var stamp = Date.parse(node.getAttribute('data-alert-created'));
+      var stamp = Date.parse(node.getAttribute(options.attr));
       if (isNaN(stamp)) return;
       if (newest === null || stamp > newest) newest = stamp;
-      if (!isNaN(seenAt) && stamp > seenAt) arrivals.push(node);
+      if (!isNaN(storedAt) && stamp > storedAt) arrivals.push(node);
     });
 
-    if (!isNaN(seenAt)) {
+    if (!isNaN(storedAt)) {
       arrivals
         .sort(function (a, b) {
-          return Date.parse(b.getAttribute('data-alert-created'))
-            - Date.parse(a.getAttribute('data-alert-created'));
+          return Date.parse(b.getAttribute(options.attr))
+            - Date.parse(a.getAttribute(options.attr));
         })
-        .slice(0, ALERT_LIMIT)
-        .forEach(function (node) { node.classList.add('dh-alert-new'); });
+        .slice(0, options.limit)
+        .forEach(function (node) { node.classList.add(options.className); });
     }
 
     try {
-      if (newest !== null) {
-        window.sessionStorage.setItem(ALERT_KEY, new Date(newest).toISOString());
+      if (newest !== null && !(newest <= storedAt)) {
+        window.sessionStorage.setItem(
+          options.key, new Date(newest).toISOString()
+        );
       }
     } catch (error) {
       /* Ignore: the cue is optional. */
     }
+  }
+
+  function initAlertArrivals() {
+    markNewSince({
+      key: ALERT_KEY,
+      selector: '[data-alert-created]',
+      attr: 'data-alert-created',
+      limit: ALERT_LIMIT,
+      className: 'dh-alert-new',
+    });
+  }
+
+  function initAuditArrivals() {
+    markNewSince({
+      key: AUDIT_KEY,
+      selector: '[data-log-created]',
+      attr: 'data-log-created',
+      limit: AUDIT_LIMIT,
+      className: 'dh-log-new',
+    });
   }
 
   function loadingBar() {
@@ -158,6 +183,7 @@
     initCounts();
     flashSavedRow();
     initAlertArrivals();
+    initAuditArrivals();
   }
 
   if (document.readyState === 'loading') {
