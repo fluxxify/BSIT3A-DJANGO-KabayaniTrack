@@ -13,7 +13,14 @@
   var ALERT_LIMIT = 3;
   var AUDIT_KEY = 'kt:audit-seen';
   var AUDIT_LIMIT = 5;
-  var reduceMotion = Boolean(
+
+  /* Save-Data is set by browsers on metered or slow links.  Treat it like a
+   * request for less motion: the OFW portal is often opened exactly there. */
+  var connection = navigator.connection
+    || navigator.mozConnection
+    || navigator.webkitConnection;
+  var dataSaver = Boolean(connection && connection.saveData);
+  var reduceMotion = dataSaver || Boolean(
     window.matchMedia
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -180,6 +187,9 @@
   };
 
   function init() {
+    if (dataSaver && document.body) {
+      document.body.classList.add('dh-save-data');
+    }
     initCounts();
     flashSavedRow();
     initAlertArrivals();

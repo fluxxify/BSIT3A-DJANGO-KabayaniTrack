@@ -1635,6 +1635,33 @@ button:focus-visible,
   }
 }
 
+/* A confirmation toast lifts into place, and its tick pops once. */
+@keyframes dh-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dh-confirm-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* A new SOS arrived since this tab last looked: slide it in from the edge
    and tint it once.  One cycle only, never a loop. */
 @keyframes dh-alert-in {
@@ -1767,6 +1794,22 @@ button:focus-visible,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Confirmation feedback is the one motion the OFW portal gets: the toast
+     lifts, the tick pops once, and then the page is still again. */
+  .dh-flash {
+    animation: dh-toast-in 0.22s ease-out backwards;
+  }
+
+  .dh-flash-icon.fa-circle-check {
+    animation: dh-confirm-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s backwards;
+  }
+
+  /* Save-Data means a metered or slow link; skip even the confirmation. */
+  body.dh-save-data .dh-flash,
+  body.dh-save-data .dh-flash-icon {
+    animation: none;
+  }
+
   /* Long ease-out (the curve the reel uses): quick lift, slow settle. */
   body.dh-admin .page-body .container-xl > .dh-dashboard-hero,
   body.dh-admin .page-body .container-xl > .card,
