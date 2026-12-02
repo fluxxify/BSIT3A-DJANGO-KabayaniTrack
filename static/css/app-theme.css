@@ -1615,7 +1615,19 @@ button:focus-visible,
 @keyframes dh-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Panes are large, so they fade up without the scale to keep text crisp. */
+@keyframes dh-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -1688,49 +1700,67 @@ button:focus-visible,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Long ease-out (the curve the reel uses): quick lift, slow settle. */
   body.dh-admin .page-body .container-xl > .dh-dashboard-hero,
   body.dh-admin .page-body .container-xl > .card,
   body.dh-admin .page-body .container-xl > .row > [class*="col-"] > .card {
-    animation: dh-rise 0.34s cubic-bezier(0.22, 0.68, 0.28, 1) backwards;
+    animation: dh-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  body.dh-admin .page-body .container-xl > .dh-dashboard-hero {
+    animation-duration: 0.52s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(2) > .card {
-    animation-delay: 0.04s;
+    animation-delay: 0.055s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(3) > .card {
-    animation-delay: 0.08s;
+    animation-delay: 0.11s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(4) > .card {
-    animation-delay: 0.12s;
+    animation-delay: 0.165s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(5) > .card {
-    animation-delay: 0.16s;
+    animation-delay: 0.22s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(6) > .card {
-    animation-delay: 0.2s;
+    animation-delay: 0.275s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(7) > .card {
-    animation-delay: 0.24s;
+    animation-delay: 0.33s;
   }
 
   body.dh-admin .page-body .container-xl > .row > :nth-child(8) > .card {
-    animation-delay: 0.28s;
+    animation-delay: 0.385s;
+  }
+
+  body.dh-admin .page-body .container-xl > .row > :nth-child(9) > .card {
+    animation-delay: 0.44s;
+  }
+
+  body.dh-admin .page-body .container-xl > .row > :nth-child(10) > .card {
+    animation-delay: 0.495s;
+  }
+
+  /* Switching a tab in the console replays a short fade-up. */
+  body.dh-admin .tab-pane.active {
+    animation: dh-fade-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   body.dh-admin .row-cards .card {
     transition:
-      transform 0.18s ease,
-      box-shadow 0.18s ease;
+      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.2s ease;
   }
 
   body.dh-admin .row-cards .card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1.25rem rgba(2, 12, 32, 0.12);
+    transform: translateY(-3px);
+    box-shadow: 0 0.75rem 1.5rem rgba(2, 12, 32, 0.14);
   }
 
   body.dh-admin .btn {

@@ -646,7 +646,7 @@
     var welfareEl = document.getElementById('welfareChart');
     if (welfareEl) {
       new ApexCharts(welfareEl, {
-        chart: { type: 'donut', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, fontFamily: 'inherit' },
+        chart: { type: 'donut', height: 260, fontFamily: 'inherit', animations: { enabled: !reduceMotion, speed: 700, animateGradually: { enabled: false } } },
         series: welfare.map(function (item) { return item.value; }),
         labels: welfare.map(function (item) { return item.label; }),
         colors: welfare.map(function (item) { return welfareColors[item.key] || '#6c7a91'; }),
@@ -663,7 +663,7 @@
     var concernEl = document.getElementById('concernChart');
     if (concernEl) {
       new ApexCharts(concernEl, {
-        chart: { type: 'bar', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, toolbar: { show: false }, fontFamily: 'inherit' },
+        chart: { type: 'bar', height: 260, toolbar: { show: false }, fontFamily: 'inherit', animations: { enabled: !reduceMotion, speed: 550, animateGradually: { enabled: true, delay: 90 } } },
         series: [{ name: 'Concerns', data: concerns.map(function (item) { return item.value; }) }],
         xaxis: { categories: concerns.map(function (item) { return item.label; }) },
         plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '55%' } },
@@ -680,7 +680,7 @@
     var trendEl = document.getElementById('checkinTrendChart');
     if (trendEl) {
       new ApexCharts(trendEl, {
-        chart: { type: 'area', height: 260, animations: { enabled: !reduceMotion, speed: 450 }, toolbar: { show: false }, fontFamily: 'inherit' },
+        chart: { type: 'area', height: 260, toolbar: { show: false }, fontFamily: 'inherit', animations: { enabled: !reduceMotion, speed: 800 } },
         series: [{ name: 'Check-ins', data: trend.map(function (item) { return item.value; }) }],
         xaxis: { categories: trend.map(function (item) { return monthLabel(item.label); }) },
         colors: ['#206bc4'],

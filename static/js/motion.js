@@ -28,13 +28,14 @@
       return;
     }
 
-    var duration = 620;
+    var duration = 900;
     var start = null;
 
     function step(timestamp) {
       if (start === null) start = timestamp;
       var progress = Math.min((timestamp - start) / duration, 1);
-      var eased = 1 - Math.pow(1 - progress, 3);
+      // easeOutExpo: jumps fast, then settles on the exact server value.
+      var eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
       node.textContent = formatNumber(Math.round(target * eased));
       if (progress < 1) {
         window.requestAnimationFrame(step);
