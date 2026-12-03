@@ -220,13 +220,7 @@
           {% empty %}
           <tr>
             <td colspan="7">
-              <div class="empty py-5">
-                <div class="empty-icon">
-                  <i class="fas fa-building fa-2x text-muted"></i>
-                </div>
-                <p class="empty-title">No agencies found</p>
-                <p class="empty-subtitle">Try adjusting the search or add a new agency.</p>
-              </div>
+              {% include "theme/empty_state.html" with empty_icon="fa-building" empty_title="No agencies found" empty_hint="Try adjusting the search or add a new agency." %}
             </td>
           </tr>
           {% endfor %}

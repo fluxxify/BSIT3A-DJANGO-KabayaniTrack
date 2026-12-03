@@ -248,16 +248,12 @@
   {% endif %}
 
   {% else %}
-  <div class="text-muted text-center py-5">
-    <i class="fas fa-users fa-3x mb-3 text-muted"></i>
-    {% if emergency_only %}
-    <p class="mb-1">No emergency locations right now.</p>
-    <p class="small mb-0"><a href="{% url 'ofw:location_tracker' %}">Show all OFWs</a></p>
-    {% else %}
-    <p class="mb-1">No OFWs are assigned to your account yet.</p>
-    <p class="small mb-0">Add OFW profiles and they will appear here automatically.</p>
-    {% endif %}
-  </div>
+  {% if emergency_only %}
+  {% url 'ofw:location_tracker' as all_locations_url %}
+  {% include "theme/empty_state.html" with empty_icon="fa-users" empty_title="No emergency locations right now" empty_hint="Nobody is currently showing an emergency state." empty_action_label="Show all OFWs" empty_action_url=all_locations_url %}
+  {% else %}
+  {% include "theme/empty_state.html" with empty_icon="fa-users" empty_title="No OFWs assigned yet" empty_hint="Add OFW profiles and they will appear here automatically." %}
+  {% endif %}
   {% endif %}
 </div>
 {{ map_places|json_script:"admin-map-places" }}

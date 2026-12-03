@@ -1,0 +1,33 @@
+{% comment %}
+The single empty state used by every list page.
+
+Include it wherever the list body would be.  Inside a table, keep the caller's
+own <td colspan="…"> and include this within it.
+
+Optional parameters
+  empty_icon         Font Awesome class, e.g. "fa-clipboard-list"
+  empty_icon_class   colour utility for the glyph, default "text-muted"
+  empty_title        the one line that says what is missing (required)
+  empty_hint         one sentence about what to do next
+  empty_action_label label for a single action button
+  empty_action_url   link target for that button
+  empty_action_modal modal id for that button
+{% endcomment %}
+<div class="empty py-5">
+  <div class="empty-icon">
+    <i class="fas {{ empty_icon|default:'fa-inbox' }} fa-2x {{ empty_icon_class|default:'text-muted' }}" aria-hidden="true"></i>
+  </div>
+  <p class="empty-title">{{ empty_title }}</p>
+  {% if empty_hint %}<p class="empty-subtitle">{{ empty_hint }}</p>{% endif %}
+  {% if empty_action_label %}
+  <div class="empty-action">
+    {% if empty_action_modal %}
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="{{ empty_action_modal }}" data-mode="create">
+      <i class="fas fa-plus-circle me-2"></i> {{ empty_action_label }}
+    </button>
+    {% elif empty_action_url %}
+    <a class="btn btn-primary" href="{{ empty_action_url }}">{{ empty_action_label }}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

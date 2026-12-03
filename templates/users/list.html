@@ -279,13 +279,7 @@
           {% empty %}
           <tr>
             <td colspan="9">
-              <div class="empty py-5">
-                <div class="empty-icon">
-                  <i class="fas fa-users fa-2x text-muted"></i>
-                </div>
-                <p class="empty-title">No users found</p>
-                <p class="empty-subtitle">Try adjusting your search or filters.</p>
-              </div>
+              {% include "theme/empty_state.html" with empty_icon="fa-users" empty_title="No users found" empty_hint="Try adjusting your search or filters." %}
             </td>
           </tr>
           {% endfor %}

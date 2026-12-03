@@ -122,8 +122,8 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="6" class="text-muted text-center py-4">
-              No activity matches this filter.
+            <td colspan="6">
+              {% include "theme/empty_state.html" with empty_icon="fa-list-check" empty_title="No activity found" empty_hint="Try a different search or priority." %}
             </td>
           </tr>
           {% endfor %}

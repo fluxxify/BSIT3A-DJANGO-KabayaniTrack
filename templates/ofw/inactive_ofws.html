@@ -150,10 +150,7 @@
   </div>
 
   {% if not inactive_rows %}
-  <div class="text-muted text-center py-5">
-    <i class="fas fa-check-circle fa-3x mb-3 text-success"></i>
-    <p>No inactive OFW accounts. All accounts are active.</p>
-  </div>
+  {% include "theme/empty_state.html" with empty_icon="fa-circle-check" empty_icon_class="text-success" empty_title="No inactive OFW accounts" empty_hint="Every account has signed in within the last 3 days." %}
   {% endif %}
 </div>
 {% endblock %}

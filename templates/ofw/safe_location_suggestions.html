@@ -107,16 +107,13 @@
   </div>
 
   {% else %}
-  <div class="text-muted text-center py-5">
-    <i class="fas fa-clipboard-list fa-3x mb-3"></i>
-    <p>
-      {% if status_filter == 'all' %}
-      No safe place suggestions yet.
-      {% else %}
-      No {{ status_filter }} safe place suggestions.
-      {% endif %}
-    </p>
-  </div>
+  {% if status_filter == 'all' %}
+  {% include "theme/empty_state.html" with empty_icon="fa-clipboard-list" empty_title="No safe place suggestions yet" empty_hint="Suggestions sent by OFWs appear here for review." %}
+  {% else %}
+  {% with dynamic_title="No "|add:status_filter|add:" safe place suggestions" %}
+  {% include "theme/empty_state.html" with empty_icon="fa-clipboard-list" empty_title=dynamic_title empty_hint="Suggestions sent by OFWs appear here for review." %}
+  {% endwith %}
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

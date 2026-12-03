@@ -168,18 +168,7 @@
         {% empty %}
         <tr>
             <td colspan="{{ colspan }}">
-                <div class="empty py-5">
-                    <div class="empty-icon">
-                        <i class="fas fa-folder-open fa-2x text-muted"></i>
-                    </div>
-                    <p class="empty-title">No records found</p>
-                    <p class="empty-subtitle">Try adjusting your search or add a new record.</p>
-                    <div class="empty-action">
-                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crudModal" data-mode="create">
-                            <i class="fas fa-plus-circle me-2"></i> {{ add_label }}
-                        </button>
-                    </div>
-                </div>
+                {% include "theme/empty_state.html" with empty_icon="fa-folder-open" empty_title="No records found" empty_hint="Try adjusting your search or add a new record." empty_action_label=add_label empty_action_modal="#crudModal" %}
             </td>
         </tr>
         {% endfor %}

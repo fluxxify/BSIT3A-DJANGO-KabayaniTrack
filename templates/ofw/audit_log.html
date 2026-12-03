@@ -103,7 +103,9 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="6" class="text-muted text-center py-4">No audit entries match this filter.</td>
+            <td colspan="6">
+              {% include "theme/empty_state.html" with empty_icon="fa-clipboard-list" empty_title="No audit entries found" empty_hint="Try a different search, action, or category." %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>

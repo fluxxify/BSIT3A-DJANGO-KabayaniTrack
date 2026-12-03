@@ -162,15 +162,11 @@
 </div>
 
   {% else %}
-  <div class="text-muted text-center py-5">
-    <i class="fas fa-map-marker-alt fa-3x mb-3 text-muted"></i>
-    <p>No safe places found yet.</p>
-    {% if user.is_superuser %}
-    <p class="text-muted small">Add police stations, hospitals, or embassies near OFW deployment locations.</p>
-    {% else %}
-    <p class="text-muted small">Ask your agency to add police stations, hospitals, or embassies near your work location.</p>
-    {% endif %}
-  </div>
+  {% if user.is_superuser %}
+  {% include "theme/empty_state.html" with empty_icon="fa-map-location-dot" empty_title="No safe places found yet" empty_hint="Add police stations, hospitals, or embassies near OFW deployment locations." %}
+  {% else %}
+  {% include "theme/empty_state.html" with empty_icon="fa-map-location-dot" empty_title="No safe places found yet" empty_hint="Ask your agency to add police stations, hospitals, or embassies near your work location." %}
+  {% endif %}
   {% endif %}
 
   <!-- Add Location Modal -->

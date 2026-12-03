@@ -145,10 +145,7 @@
   {% endfor %}
 
   {% else %}
-  <div class="text-muted text-center py-5">
-    <i class="fas fa-file-alt fa-3x mb-3 text-muted"></i>
-    <p>No police reports yet.</p>
-  </div>
+  {% include "theme/empty_state.html" with empty_icon="fa-file-shield" empty_title="No police reports yet" empty_hint="Escalated alerts and recorded station contacts appear here." %}
   {% endif %}
 </div>
 {% endblock %}
