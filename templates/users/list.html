@@ -85,7 +85,7 @@
     {% endfor %}
   </ul>
 
-  <form method="GET" class="card card-sm mb-3">
+  <form method="GET" class="dh-filter card mb-3">
     <div class="card-body">
       <div class="row g-2 align-items-end">
         <div class="col-12 col-lg-4">
@@ -135,9 +135,9 @@
             {% endfor %}
           </select>
         </div>
-        <div class="col-12 col-md-2 d-flex gap-2">
+        <div class="col-12 col-md-2 dh-filter__actions">
           <button type="submit" class="btn btn-primary w-100">Apply</button>
-          <a href="{% url 'users:user_list' %}" class="btn btn-outline-secondary" title="Clear filters">
+          <a href="{% url 'users:user_list' %}" class="btn btn-outline-secondary" title="Clear filters" aria-label="Clear filters">
             <i class="fas fa-xmark"></i>
           </a>
         </div>

@@ -129,6 +129,54 @@ html {
   padding-left: 0;
 }
 
+/* One filter bar for every list page.  The pages disagreed on the shell (bare
+   row, card, or grid), on the label size, on the control height, and even on
+   the button wording, so moving between two lists felt like moving between two
+   products.  This class normalises those four details only; each page keeps its
+   own fields and grid columns. */
+.dh-filter {
+  margin-bottom: 1rem;
+}
+
+.dh-filter .form-label {
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tblr-secondary);
+}
+
+.dh-filter .form-control,
+.dh-filter .form-select,
+.dh-filter .input-group-text,
+.dh-filter .btn {
+  min-height: 2.375rem;
+}
+
+.dh-filter__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Pages that had no shell around their filters get the same card as the pages
+   that already had one. */
+.dh-filter--card {
+  padding: 0.875rem 1rem;
+  background-color: var(--tblr-card-bg);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-lg);
+}
+
+@media (max-width: 575.98px) {
+  .dh-filter--card {
+    padding: 0.75rem;
+  }
+
+  .dh-filter__actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
 .btn {
   border-radius: var(--tblr-border-radius);
   font-weight: 600;

@@ -77,16 +77,16 @@
   </div>
 
   {% if filter_fields %}
-  <form method="GET" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <form method="GET" class="dh-filter dh-filter--card d-flex flex-wrap align-items-end gap-2 mb-3">
     {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
     {% for f in filter_fields %}
     <div>
-      <label class="form-label small mb-1" for="crud-filter-{{ f.name }}">{{ f.label }}</label>
+      <label class="form-label" for="crud-filter-{{ f.name }}">{{ f.label }}</label>
       {% if f.type == 'date' %}
       <input type="date" name="{{ f.name }}" id="crud-filter-{{ f.name }}"
-             value="{{ f.selected }}" class="form-control form-control-sm">
+             value="{{ f.selected }}" class="form-control">
       {% else %}
-      <select name="{{ f.name }}" id="crud-filter-{{ f.name }}" class="form-select form-select-sm">
+      <select name="{{ f.name }}" id="crud-filter-{{ f.name }}" class="form-select">
         <option value="">All</option>
         {% for value, label in f.choices %}
         <option value="{{ value }}" {% if f.selected == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
@@ -95,8 +95,10 @@
       {% endif %}
     </div>
     {% endfor %}
-    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
-    <a href="{{ request.path }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    <div class="dh-filter__actions">
+      <button type="submit" class="btn btn-primary">Apply</button>
+      <a href="{{ request.path }}" class="btn btn-outline-secondary">Clear</a>
+    </div>
   </form>
   {% endif %}
 
